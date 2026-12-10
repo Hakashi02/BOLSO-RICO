@@ -347,3 +347,23 @@ h1, h2, h3 { font-family: 'Manrope', 'DM Sans', sans-serif; line-height: 1.2; }
 /* Formulário do limite: campo e botão em largura total do card */
 #formLimiteCredito { grid-template-columns: 1fr; margin-bottom: 8px; }
 #adminView .summary-grid { grid-template-columns: min(320px, 100%); }
+
+/* Abas inferiores fixas (Início, Despesas, Parcelas, Perfil) */
+.dashboard { padding-bottom: 96px; }
+.bottom-nav {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  width: min(560px, calc(100% - 24px));
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  padding: 8px; z-index: 50;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 22px; box-shadow: 0 10px 30px rgba(15, 76, 92, .22);
+}
+.bottom-nav button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-height: 54px; padding: 7px 4px; border: 0; border-radius: 16px;
+  background: transparent; color: var(--muted);
+  font-size: 13px; font-weight: 700;
+}
+.bottom-nav-icone { font-size: 20px; line-height: 1; }
+.bottom-nav button.active { background: var(--bolso); color: #fff; }

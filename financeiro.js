@@ -422,11 +422,11 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  // Abas do painel
-  document.querySelectorAll(".dashboard-nav [data-tab]").forEach((botao) => {
+  // Abas do painel (navegação superior e abas inferiores sincronizadas)
+  document.querySelectorAll(".dashboard-nav [data-tab], .bottom-nav [data-tab]").forEach((botao) => {
     botao.addEventListener("click", () => {
-      document.querySelectorAll(".dashboard-nav [data-tab]").forEach((item) =>
-        item.classList.toggle("active", item === botao)
+      document.querySelectorAll(".dashboard-nav [data-tab], .bottom-nav [data-tab]").forEach((item) =>
+        item.classList.toggle("active", item.dataset.tab === botao.dataset.tab)
       );
       document.querySelectorAll(".dashboard-panel").forEach((painel) =>
         painel.classList.toggle("active", painel.id === botao.dataset.tab)
