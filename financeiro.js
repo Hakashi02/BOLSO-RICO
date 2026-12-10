@@ -236,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
           botao.type = "button";
           botao.className = "finance-button secondary";
           botao.dataset.pagarParcela = String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "");
-          botao.textContent = "Marcar como paga";
+          botao.textContent = "Pagar esta parcela";
           linha.append(botao);
         } else {
           const status = document.createElement("span");
