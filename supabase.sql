@@ -62,3 +62,23 @@ $$;
 
 revoke all on function public.is_moneytrack_admin() from public;
 grant execute on function public.is_moneytrack_admin() to authenticated;
+-- 4. Lista de usuários, visível só para administradores.
+create or replace function public.list_moneytrack_users()
+returns table (id uuid, email text, created_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select users.id, users.email::text, users.created_at
+  from auth.users as users
+  where exists (
+    select 1
+    from public.moneytrack_admins as admins
+    where admins.user_id = (select auth.uid())
+  )
+  order by users.created_at desc;
+$$;
+
+revoke all on function public.list_moneytrack_users() from public;
+grant execute on function public.list_moneytrack_users() to authenticated;

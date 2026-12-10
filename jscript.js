@@ -149,8 +149,32 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("adminLabel").textContent =
           nomeUsuario;
 
-        document.getElementById("adminListaUsuarios").textContent =
-          "Acesso administrativo confirmado. A listagem de usuários ainda precisa ser configurada.";
+        const lista = document.getElementById("adminListaUsuarios");
+        const { data: usuarios, error: erroLista } =
+          await supabase.rpc("list_moneytrack_users");
+
+        if (erroLista) {
+          console.error("Erro ao listar usuários:", erroLista);
+          lista.textContent =
+            "Acesso administrativo confirmado. Execute o supabase.sql atualizado para liberar a listagem de usuários.";
+        } else {
+          document.getElementById("adminTotalUsuarios").textContent =
+            String(usuarios.length);
+          lista.innerHTML = "";
+          usuarios.forEach((item) => {
+            const linha = document.createElement("div");
+            linha.className = "finance-item";
+            const email = document.createElement("strong");
+            email.textContent = item.email || item.id;
+            const data = document.createElement("span");
+            data.textContent = item.created_at
+              ? new Date(item.created_at).toLocaleDateString("pt-BR")
+              : "";
+            linha.append(email, data);
+            lista.appendChild(linha);
+          });
+          if (!usuarios.length) lista.textContent = "Nenhum usuário cadastrado.";
+        }
 
         mostrarTela("admin");
         return;
