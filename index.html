@@ -258,29 +258,6 @@
           <p>Acompanhe sua situação financeira.</p>
         </div>
 
-        <section class="panel-card">
-          <h3>Meu salário</h3>
-          <form id="formInicioSalario" class="finance-form">
-            <div>
-              <label for="inicioSalario">Valor do salário (R$)</label>
-              <input type="number" id="inicioSalario" min="0" step="0.01" placeholder="Ex.: 3500,00">
-            </div>
-            <button type="submit" class="finance-button">Salvar salário</button>
-            <p id="mensagemInicioSalario" class="finance-message" role="status"></p>
-          </form>
-        </section>
-
-        <section class="panel-card">
-          <h3>Limite do cartão</h3>
-          <form id="formInicioLimite" class="finance-form">
-            <div>
-              <label for="inicioLimite">Valor do limite do cartão (R$)</label>
-              <input type="number" id="inicioLimite" min="0" step="0.01" placeholder="Ex.: 5000,00">
-            </div>
-            <button type="submit" class="finance-button">Salvar limite</button>
-            <p id="mensagemInicioLimite" class="finance-message" role="status"></p>
-          </form>
-        </section>
 
         <div class="panel-card">
 
@@ -340,26 +317,35 @@
 
         <div class="donuts-grid">
         <section class="panel-card">
-          <h3>Resumo do dinheiro</h3>
-          <div id="graficoRendimentosNovo" class="donut-chart" role="img" aria-label="Gráfico de rendimentos, gastos e saldo do mês">
-            <div class="donut-center"><strong id="saldoMesNovo">R$ 0,00</strong><small>saldo restante</small></div>
+          <h3>Visualização do Limite de Crédito</h3>
+          <form id="formInicioLimite" class="finance-form">
+            <div>
+              <label for="inicioLimite">Adicionar crédito (limite do cartão R$)</label>
+              <input type="number" id="inicioLimite" min="0" step="0.01" placeholder="Ex.: 10000,00">
+            </div>
+            <button type="submit" class="finance-button">Salvar limite</button>
+            <p id="mensagemInicioLimite" class="finance-message" role="status"></p>
+          </form>
+          <div id="graficoCreditoNovo" class="donut-chart" role="img" aria-label="Gráfico de crédito disponível, utilizado e parcelas pagas">
+            <div class="donut-center"><small>Limite Total</small><strong id="creditoDisponivelNovo">R$ 0,00</strong></div>
           </div>
-          <div class="finance-list" id="listaLegendaSalario"></div>
+          <div class="finance-list" id="listaLegendaCredito"></div>
         </section>
 
         <section class="panel-card">
-          <h3>Visualização do limite de crédito</h3>
-          <form id="formLimiteCredito" class="finance-form">
+          <h3>Saldo do Salário</h3>
+          <form id="formInicioSalario" class="finance-form">
             <div>
-              <label for="limiteCredito">Limite de crédito (R$)</label>
-              <input type="number" id="limiteCredito" min="0" step="0.01" placeholder="Ex.: 3000,00">
+              <label for="inicioSalario">Adicionar salário (R$)</label>
+              <input type="number" id="inicioSalario" min="0" step="0.01" placeholder="Ex.: 1500,00">
             </div>
-            <button type="submit" class="finance-button">Salvar limite</button>
+            <button type="submit" class="finance-button">Salvar salário</button>
+            <p id="mensagemInicioSalario" class="finance-message" role="status"></p>
           </form>
-          <div id="graficoCreditoNovo" class="donut-chart" role="img" aria-label="Gráfico de crédito disponível, utilizado e parcelas pagas">
-            <div class="donut-center"><strong id="creditoDisponivelNovo">R$ 0,00</strong><small>disponível</small></div>
+          <div id="graficoRendimentosNovo" class="donut-chart" role="img" aria-label="Gráfico de rendimentos, gastos e saldo do mês">
+            <div class="donut-center"><small>Salário</small><strong id="saldoMesNovo">R$ 0,00</strong></div>
           </div>
-          <div class="finance-list" id="listaLegendaCredito"></div>
+          <div class="finance-list" id="listaLegendaSalario"></div>
         </section>
         </div>
 

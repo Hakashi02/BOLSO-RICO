@@ -472,10 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const creditoUtilizado = comprasCredito.reduce((t, c) => t + c.valor, 0);
     const limite = Number(dados.limiteCredito || 0);
     const creditoDisponivel = Math.max(0, limite - creditoUtilizado);
-    if ($("limiteCredito") && document.activeElement !== $("limiteCredito")) {
-      $("limiteCredito").value = limite || "";
-    }
-    $("creditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
+    $("creditoDisponivelNovo").textContent = dinheiro(limite);
     pintarRodinha($("graficoCreditoNovo"),
       [...comprasCredito, { cor: "#22c55e", valor: creditoDisponivel }]);
     const legendaCredito = $("listaLegendaCredito");
@@ -497,7 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ].map((item, i) => ({ ...item, cor: coresItens[(i + 1) % coresItens.length] }));
     const gastosMes = itensGasto.reduce((t, item) => t + item.valor, 0);
     const saldoMes = rendimentosMes - gastosMes;
-    $("saldoMesNovo").textContent = dinheiro(saldoMes);
+    $("saldoMesNovo").textContent = dinheiro(rendimentosMes);
     pintarRodinha($("graficoRendimentosNovo"),
       [...itensGasto, { cor: "#22c55e", valor: Math.max(0, saldoMes) }]);
     const legendaSalario = $("listaLegendaSalario");
