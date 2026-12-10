@@ -367,3 +367,24 @@ h1, h2, h3 { font-family: 'Manrope', 'DM Sans', sans-serif; line-height: 1.2; }
 }
 .bottom-nav-icone { font-size: 20px; line-height: 1; }
 .bottom-nav button.active { background: var(--bolso); color: #fff; }
+
+/* App sem rolagem da página: troca de tela só pelas abas de baixo */
+body:has(#appView:not(.hidden)) { height: 100dvh; overflow: hidden; }
+#appView:not(.hidden) { height: 100dvh; }
+#appView .dashboard {
+  height: 100dvh; display: flex; flex-direction: column;
+  padding-bottom: 0;
+}
+#appView .dashboard-header { flex: 0 0 auto; margin-bottom: 12px; }
+#appView .dashboard-nav { display: none; }
+#appView .dashboard-panel.active {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+#appView .dashboard-panel.active::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) {
+  #appView .dashboard-subtitle { display: none; }
+  #appView .dashboard-header { padding: 12px 14px; }
+  #appView .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
+}
