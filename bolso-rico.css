@@ -368,14 +368,14 @@ h1, h2, h3 { font-family: 'Manrope', 'DM Sans', sans-serif; line-height: 1.2; }
 .bottom-nav-icone { font-size: 20px; line-height: 1; }
 .bottom-nav button.active { background: var(--bolso); color: #fff; }
 
-/* App sem rolagem da página: troca de tela só pelas abas de baixo */
-body:has(#appView:not(.hidden)) { height: 100dvh; overflow: hidden; }
-#appView:not(.hidden) { height: 100dvh; }
-#appView .dashboard {
-  height: 100dvh; display: flex; flex-direction: column;
-  padding-bottom: 0;
-}
-#appView .dashboard-header { flex: 0 0 auto; margin-bottom: 12px; }
+
+/* App travado na tela: troca pelas abas de baixo, conteúdo rola só por dentro */
+body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100dvh; overflow: hidden; }
+#appView:not(.hidden), #adminView:not(.hidden) { height: 100dvh; }
+#adminView:not(.hidden) { overflow-y: auto; scrollbar-width: none; }
+#adminView:not(.hidden)::-webkit-scrollbar { display: none; }
+#appView .dashboard { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
+#appView .dashboard-header { flex: 0 0 auto; }
 #appView .dashboard-nav { display: none; }
 #appView .dashboard-panel.active {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
@@ -383,58 +383,3 @@ body:has(#appView:not(.hidden)) { height: 100dvh; overflow: hidden; }
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 #appView .dashboard-panel.active::-webkit-scrollbar { display: none; }
-@media (max-width: 640px) {
-  #appView .dashboard-subtitle { display: none; }
-  #appView .dashboard-header { padding: 12px 14px; }
-  #appView .brand-mark { width: 44px; height: 44px; border-radius: 13px; }
-}
-
-/* Sem rolagem nenhuma dentro do app: cada aba cabe na tela */
-#appView .dashboard-panel.active { overflow: hidden; }
-#appView .section-heading { margin: 2px 0 10px; }
-#appView .section-heading h2 { font-size: 21px; }
-#appView .section-heading p { display: none; }
-#appView .panel-card, #appView .summary-card { padding: 13px 14px; margin-bottom: 10px; }
-#appView .panel-card h3 { font-size: 15px; margin-bottom: 8px; }
-#appView .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-#appView .summary-card { margin-bottom: 0; }
-#appView .card-description { display: none; }
-#appView .card-label { font-size: 11px; }
-#appView .card-value { font-size: clamp(13px, 3.6vw, 19px); }
-#appView .donuts-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-#appView .donut-chart { width: min(132px, 34vw); height: min(132px, 34vw); margin: 4px auto 8px; }
-#appView .donut-center strong { font-size: 14px; }
-#appView .finance-item { padding: 6px 0; font-size: 12.5px; gap: 6px; }
-#appView .finance-form { gap: 8px; }
-#appView .finance-form input, #appView .finance-form select, #appView .finance-form textarea,
-#appView .panel-card select, #appView .panel-card input[type="month"] { min-height: 42px; padding: 9px 11px; }
-#appView .finance-form textarea { min-height: 48px; }
-#appView .field { margin-bottom: 8px; }
-@media (max-width: 700px) {
-  #painelVisaoGeral .panel-grid { display: none; }
-  #painelVisaoGeral > .panel-card:first-of-type { display: flex; align-items: center; gap: 10px; }
-  #painelVisaoGeral > .panel-card:first-of-type label { margin: 0; white-space: nowrap; }
-  #appView .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #appView .dashboard-user .user-info, #appView #logoutBtn { display: none; }
-}
-
-/* Ajuste fino para caber sem rolar */
-#appView .dashboard-header { flex-wrap: nowrap; padding: 10px 14px; }
-#appView .dashboard-brand { gap: 10px; }
-#appView .user-avatar { width: 38px; height: 38px; font-size: 15px; }
-@media (max-width: 700px) {
-  #painelVisaoGeral .summary-grid, #painelVisaoGeral > .panel-card:first-of-type { display: none; }
-  #appView .finance-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #appView .finance-form > button, #appView .finance-form > .full { grid-column: 1 / -1; }
-  #appView .finance-form label { font-size: 12px; margin-bottom: 3px; }
-  #appView .finance-button { min-height: 42px; padding: 9px 12px; }
-  #appView .panel-grid { gap: 10px; margin-bottom: 0; }
-  #appView .profile-menu button { min-height: 42px; padding: 9px 12px; }
-  .profile-head, #painelPerfil .panel-card:first-of-type { padding: 10px; }
-}
-
-/* Admin também travado na tela, sem rolagem da página */
-body:has(#adminView:not(.hidden)) { height: 100dvh; overflow: hidden; }
-#adminView:not(.hidden) { height: 100dvh; overflow-y: auto; scrollbar-width: none; }
-#adminView:not(.hidden)::-webkit-scrollbar { display: none; }
-#appView .dashboard-panel.active { overflow-y: auto; }
