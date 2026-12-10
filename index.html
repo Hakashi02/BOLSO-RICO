@@ -259,18 +259,26 @@
         </div>
 
         <section class="panel-card">
-          <h3>Meu salário e meu cartão</h3>
-          <form id="formInicioValores" class="finance-form inicio-valores">
+          <h3>Meu salário</h3>
+          <form id="formInicioSalario" class="finance-form">
             <div>
               <label for="inicioSalario">Valor do salário (R$)</label>
               <input type="number" id="inicioSalario" min="0" step="0.01" placeholder="Ex.: 3500,00">
             </div>
+            <button type="submit" class="finance-button">Salvar salário</button>
+            <p id="mensagemInicioSalario" class="finance-message" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel-card">
+          <h3>Limite do cartão</h3>
+          <form id="formInicioLimite" class="finance-form">
             <div>
-              <label for="inicioLimite">Limite do cartão (R$)</label>
+              <label for="inicioLimite">Valor do limite do cartão (R$)</label>
               <input type="number" id="inicioLimite" min="0" step="0.01" placeholder="Ex.: 5000,00">
             </div>
-            <button type="submit" class="finance-button">Salvar valores</button>
-            <p id="mensagemInicioValores" class="finance-message" role="status"></p>
+            <button type="submit" class="finance-button">Salvar limite</button>
+            <p id="mensagemInicioLimite" class="finance-message" role="status"></p>
           </form>
         </section>
 

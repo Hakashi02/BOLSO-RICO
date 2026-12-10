@@ -590,19 +590,23 @@ document.addEventListener("DOMContentLoaded", () => {
   $("periodo")?.addEventListener("change", renderizar);
   $("mesAnterior")?.addEventListener("click", () => mudarMesSelecionado(-1));
   $("mesProximo")?.addEventListener("click", () => mudarMesSelecionado(1));
-  $("formInicioValores")?.addEventListener("submit", async (event) => {
+  $("formInicioSalario")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const anterior = structuredClone(dados);
-    const salarioValor = Number($("inicioSalario").value || 0);
     dados.salario = {
-      valor: salarioValor,
+      valor: Number($("inicioSalario").value || 0),
       diaPagamento: dados.salario?.diaPagamento || 5,
       primeiroPagamento: dados.salario?.primeiroPagamento || hojeISO(),
       descricao: dados.salario?.descricao || "Salário mensal",
     };
-    dados.limiteCredito = Number($("inicioLimite").value || 0);
     preencherSalario();
-    await salvar("mensagemInicioValores", anterior);
+    await salvar("mensagemInicioSalario", anterior);
+  });
+  $("formInicioLimite")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const anterior = structuredClone(dados);
+    dados.limiteCredito = Number($("inicioLimite").value || 0);
+    await salvar("mensagemInicioLimite", anterior);
   });
   $("mesFatura")?.addEventListener("change", renderizar);
   $("calendarioMes")?.addEventListener("change", renderizar);
