@@ -280,6 +280,25 @@
 
         </div>
 
+        <section class="panel-card">
+          <h3>Crédito</h3>
+          <form id="formLimiteCredito" class="finance-form">
+            <div>
+              <label for="limiteCredito">Limite de crédito (R$)</label>
+              <input type="number" id="limiteCredito" min="0" step="0.01" placeholder="Ex.: 3000,00">
+            </div>
+            <button type="submit" class="finance-button">Salvar limite</button>
+          </form>
+          <div id="graficoCreditoNovo" class="donut-chart" role="img" aria-label="Gráfico de crédito disponível, utilizado e despesas do mês">
+            <div class="donut-center"><strong id="creditoDisponivelNovo">R$ 0,00</strong><small>disponível</small></div>
+          </div>
+          <div class="finance-list">
+            <div class="finance-item"><strong>Crédito disponível</strong><strong id="legendaCreditoDisponivelNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><strong>Crédito utilizado</strong><strong id="legendaCreditoUtilizadoNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><strong>Despesas do mês</strong><strong id="legendaDespesasMesNovo">R$ 0,00</strong></div>
+          </div>
+        </section>
+
         <div class="panel-grid">
 
           <section class="panel-card">

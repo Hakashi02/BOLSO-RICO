@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
       saidas: [],
       despesas: [],
       parcelas: [],
+      limiteCredito: 0,
     };
   }
 
@@ -46,6 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
       saidas: Array.isArray(bruto.saidas) ? bruto.saidas : [],
       despesas: Array.isArray(bruto.despesas) ? bruto.despesas : [],
       parcelas: Array.isArray(bruto.parcelas) ? bruto.parcelas : [],
+      limiteCredito: Number(bruto.limiteCredito || 0),
     };
   }
 
@@ -283,6 +285,42 @@ document.addEventListener("DOMContentLoaded", () => {
       "Suas parcelas futuras aparecerão aqui."
     );
 
+    // Rodinha de crédito: disponível, utilizado e despesas do mês.
+    const mesCredito = hojeISO().slice(0, 7);
+    let creditoUtilizado = 0;
+    dados.parcelas.forEach((compra) => {
+      const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
+      for (let i = 0; i < Number(compra.quantidade || 0); i++) {
+        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
+        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
+        const vencimento = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const iso = `${vencimento.getFullYear()}-${String(vencimento.getMonth()+1).padStart(2,"0")}-${String(vencimento.getDate()).padStart(2,"0")}`;
+        if (iso >= hojeISO()) creditoUtilizado += valorParcela;
+      }
+    });
+    const despesasMes = soma(dados.saidas.filter((item) => String(item.data).startsWith(mesCredito)))
+      + soma(dados.despesas.filter((item) => item.status === "pago" && String(item.vencimento).startsWith(mesCredito)));
+    const limite = Number(dados.limiteCredito || 0);
+    const creditoDisponivel = Math.max(0, limite - creditoUtilizado);
+    if ($("limiteCredito") && document.activeElement !== $("limiteCredito")) {
+      $("limiteCredito").value = limite || "";
+    }
+    $("creditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
+    $("legendaCreditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
+    $("legendaCreditoUtilizadoNovo").textContent = dinheiro(creditoUtilizado);
+    $("legendaDespesasMesNovo").textContent = dinheiro(despesasMes);
+    const totalRodinha = creditoDisponivel + creditoUtilizado + despesasMes;
+    const grafico = $("graficoCreditoNovo");
+    if (grafico) {
+      if (totalRodinha <= 0) {
+        grafico.style.background = "#334155";
+      } else {
+        const pDisponivel = creditoDisponivel / totalRodinha * 100;
+        const pUtilizado = pDisponivel + creditoUtilizado / totalRodinha * 100;
+        grafico.style.background = `conic-gradient(#22c55e 0% ${pDisponivel}%, #f59e0b ${pDisponivel}% ${pUtilizado}%, #ef4444 ${pUtilizado}% 100%)`;
+      }
+    }
+
     renderizarCalendarioEHistorico();
     const mesAtualPrevisao = hojeISO().slice(0, 7);
     renderizarPrevisao(
@@ -368,6 +406,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $("calendarioFiltro")?.addEventListener("change", renderizar);
   $("historicoMes")?.addEventListener("change", renderizar);
   $("historicoFiltro")?.addEventListener("change", renderizar);
+
+  $("formLimiteCredito")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const anterior = structuredClone(dados);
+    dados.limiteCredito = Number($("limiteCredito").value || 0);
+    await salvar(null, anterior);
+  });
 
   $("formSalario")?.addEventListener("submit", async (event) => {
     event.preventDefault();
