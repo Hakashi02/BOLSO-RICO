@@ -594,6 +594,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Teclado aberto: esconde as abas de baixo e mostra o campo
+  document.addEventListener("focusin", (event) => {
+    if (event.target.matches("input, select, textarea")) {
+      document.body.classList.add("teclado-aberto");
+      setTimeout(() => event.target.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+    }
+  });
+  document.addEventListener("focusout", () => {
+    setTimeout(() => {
+      if (!document.activeElement?.matches("input, select, textarea")) {
+        document.body.classList.remove("teclado-aberto");
+      }
+    }, 100);
+  });
+
   // Mostra a foto escolhida no círculo na hora, antes de salvar
   $("perfilFotoInput")?.addEventListener("change", () => {
     const arquivo = $("perfilFotoInput").files?.[0];

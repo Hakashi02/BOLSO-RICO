@@ -428,3 +428,6 @@ body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100
   background: var(--bolso-claro); color: #fff; font-size: 17px;
   border: 3px solid #fff; cursor: pointer; box-shadow: var(--shadow);
 }
+
+/* Com teclado aberto, some a barra de baixo para não tampar o campo */
+body.teclado-aberto .bottom-nav { display: none; }
