@@ -433,54 +433,80 @@ document.addEventListener("DOMContentLoaded", () => {
       "Suas parcelas futuras aparecerão aqui."
     );
 
-    // Rodinha de crédito: disponível, utilizado e despesas do mês.
+    // Rodinhas igual ao vídeo: cada produto/despesa com sua cor na rodinha.
     const mesCredito = hojeISO().slice(0, 7);
-    let creditoUtilizado = 0;
-    dados.parcelas.forEach((compra) => {
-      const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
-      for (let i = Number(compra.parcelasPagas || 0); i < Number(compra.quantidade || 0); i++) {
-        creditoUtilizado += valorParcela;
-      }
-    });
-    const despesasMes = dados.parcelas.reduce((total, compra) =>
-      total + Number(compra.parcelasPagas || 0) * Number(compra.valorTotal || 0) / Number(compra.quantidade || 1), 0);
+    function linhaLegenda(cor, nome, valor) {
+      const linha = document.createElement("div");
+      linha.className = "finance-item";
+      const rotulo = document.createElement("span");
+      rotulo.className = "legend-label";
+      const bolinha = document.createElement("span");
+      bolinha.className = "legend-dot";
+      bolinha.style.background = cor;
+      rotulo.append(bolinha, document.createTextNode(nome));
+      const forte = document.createElement("strong");
+      forte.textContent = dinheiro(valor);
+      linha.append(rotulo, forte);
+      return linha;
+    }
+    function pintarRodinha(el, segmentos, restoCor) {
+      if (!el) return;
+      const total = segmentos.reduce((t, seg) => t + seg.valor, 0);
+      if (total <= 0) { el.style.background = "#d3e5e8"; return; }
+      let acumulado = 0;
+      const partes = segmentos.filter((seg) => seg.valor > 0).map((seg) => {
+        const de = acumulado / total * 100;
+        acumulado += seg.valor;
+        return `${seg.cor} ${de}% ${acumulado / total * 100}%`;
+      });
+      el.style.background = `conic-gradient(${partes.join(", ")})`;
+    }
+
+    // Crédito: cada compra parcelada ocupa sua cor; o resto é o disponível.
+    const comprasCredito = dados.parcelas.map((compra, i) => ({
+      nome: compra.produto,
+      cor: coresItens[i % coresItens.length],
+      valor: Math.max(0, Number(compra.quantidade || 0) - Number(compra.parcelasPagas || 0))
+        * Number(compra.valorTotal || 0) / Number(compra.quantidade || 1),
+    })).filter((c) => c.valor > 0);
+    const creditoUtilizado = comprasCredito.reduce((t, c) => t + c.valor, 0);
     const limite = Number(dados.limiteCredito || 0);
     const creditoDisponivel = Math.max(0, limite - creditoUtilizado);
     if ($("limiteCredito") && document.activeElement !== $("limiteCredito")) {
       $("limiteCredito").value = limite || "";
     }
     $("creditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
-    $("legendaCreditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
-    $("legendaCreditoUtilizadoNovo").textContent = dinheiro(creditoUtilizado);
-    $("legendaDespesasMesNovo").textContent = dinheiro(despesasMes);
-    const totalRodinha = creditoDisponivel + creditoUtilizado;
-    const grafico = $("graficoCreditoNovo");
-    if (grafico) {
-      if (totalRodinha <= 0) {
-        grafico.style.background = "#d3e5e8";
-      } else {
-        const pDisponivel = creditoDisponivel / totalRodinha * 100;
-        grafico.style.background = `conic-gradient(#22c55e 0% ${pDisponivel}%, #f59e0b ${pDisponivel}% 100%)`;
-      }
+    pintarRodinha($("graficoCreditoNovo"),
+      [...comprasCredito, { cor: "#22c55e", valor: creditoDisponivel }]);
+    const legendaCredito = $("listaLegendaCredito");
+    if (legendaCredito) {
+      legendaCredito.innerHTML = "";
+      legendaCredito.append(linhaLegenda("#f59e0b", "Crédito utilizado", creditoUtilizado));
+      comprasCredito.forEach((c) => legendaCredito.append(linhaLegenda(c.cor, c.nome, c.valor)));
+      legendaCredito.append(linhaLegenda("#22c55e", "Crédito disponível", creditoDisponivel));
     }
 
+    // Salário: cada despesa do mês desconta com sua cor; o resto é o saldo.
     const rendimentosMes = Number(dados.salario?.valor || 0)
       + soma(dados.entradas.filter((item) => item.categoria !== "Salário" && String(item.data).startsWith(mesCredito)));
-    const gastosMes = soma(dados.saidas.filter((item) => String(item.data).startsWith(mesCredito)))
-      + soma(dados.despesas.filter((item) => item.status === "pago" && String(item.vencimento).startsWith(mesCredito)));
+    const itensGasto = [
+      ...dados.despesas.filter((item) => String(item.vencimento).startsWith(mesCredito))
+        .map((item) => ({ nome: item.descricao, valor: Number(item.valor || 0) })),
+      ...dados.saidas.filter((item) => String(item.data).startsWith(mesCredito))
+        .map((item) => ({ nome: item.descricao, valor: Number(item.valor || 0) })),
+    ].map((item, i) => ({ ...item, cor: coresItens[(i + 1) % coresItens.length] }));
+    const gastosMes = itensGasto.reduce((t, item) => t + item.valor, 0);
     const saldoMes = rendimentosMes - gastosMes;
     $("saldoMesNovo").textContent = dinheiro(saldoMes);
-    $("legendaRendimentosMesNovo").textContent = dinheiro(rendimentosMes);
-    $("legendaGastosMesNovo").textContent = dinheiro(gastosMes);
-    $("legendaSaldoMesNovo").textContent = dinheiro(saldoMes);
-    const graficoRendimentos = $("graficoRendimentosNovo");
-    if (graficoRendimentos) {
-      const totalRendimentos = rendimentosMes + gastosMes;
-      if (totalRendimentos <= 0) graficoRendimentos.style.background = "#d3e5e8";
-      else {
-        const pRendimentos = rendimentosMes / totalRendimentos * 100;
-        graficoRendimentos.style.background = `conic-gradient(#22c55e 0% ${pRendimentos}%, #ef4444 ${pRendimentos}% 100%)`;
-      }
+    pintarRodinha($("graficoRendimentosNovo"),
+      [...itensGasto, { cor: "#22c55e", valor: Math.max(0, saldoMes) }]);
+    const legendaSalario = $("listaLegendaSalario");
+    if (legendaSalario) {
+      legendaSalario.innerHTML = "";
+      legendaSalario.append(linhaLegenda("#7b5ea7", "Salário", rendimentosMes));
+      legendaSalario.append(linhaLegenda("#ef4444", "Despesas do mês", gastosMes));
+      itensGasto.forEach((item) => legendaSalario.append(linhaLegenda(item.cor, item.nome, item.valor)));
+      legendaSalario.append(linhaLegenda("#22c55e", "Saldo restante", saldoMes));
     }
 
     renderizarCalendarioEHistorico();
