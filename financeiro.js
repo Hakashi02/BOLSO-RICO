@@ -35,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
       despesas: [],
       parcelas: [],
       limiteCredito: 0,
+      perfil: { nome: "", foto: "" },
     };
   }
 
@@ -48,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
       despesas: Array.isArray(bruto.despesas) ? bruto.despesas : [],
       parcelas: Array.isArray(bruto.parcelas) ? bruto.parcelas : [],
       limiteCredito: Number(bruto.limiteCredito || 0),
+      perfil: { nome: bruto.perfil?.nome || "", foto: bruto.perfil?.foto || "" },
     };
   }
 
@@ -257,7 +259,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function aplicarPerfil() {
+    const nome = dados.perfil?.nome?.trim();
+    const foto = dados.perfil?.foto || "";
+    if (nome) {
+      if ($("perfilNome")) $("perfilNome").textContent = nome;
+      if ($("userLabel")) $("userLabel").textContent = nome;
+      if ($("perfilNomeInput") && document.activeElement !== $("perfilNomeInput")) $("perfilNomeInput").value = nome;
+    }
+    ["perfilAvatar", "userAvatar"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      if (foto) {
+        el.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = foto;
+        img.alt = "Foto do perfil";
+        el.append(img);
+      } else if (nome) {
+        el.textContent = nome.charAt(0).toUpperCase();
+      }
+    });
+  }
+
   function renderizar() {
+    aplicarPerfil();
     const entradasPeriodo = dados.entradas.filter((item) => noPeriodo(item.data));
     const saidasPeriodo = dados.saidas.filter((item) => noPeriodo(item.data));
     const despesasPagasPeriodo = dados.despesas.filter(
@@ -566,6 +592,32 @@ document.addEventListener("DOMContentLoaded", () => {
       categoria: $("saidaCategoria").value,
       sentimento: $("saidaSentimento").value,
     });
+  });
+
+  $("formPerfil")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const anterior = structuredClone(dados);
+    dados.perfil = dados.perfil || { nome: "", foto: "" };
+    dados.perfil.nome = $("perfilNomeInput").value.trim();
+    const arquivo = $("perfilFotoInput").files?.[0];
+    if (arquivo) {
+      dados.perfil.foto = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const tamanho = 256;
+          const canvas = document.createElement("canvas");
+          canvas.width = tamanho; canvas.height = tamanho;
+          const ctx = canvas.getContext("2d");
+          const lado = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, tamanho, tamanho);
+          URL.revokeObjectURL(img.src);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => resolve(dados.perfil.foto || "");
+        img.src = URL.createObjectURL(arquivo);
+      });
+    }
+    await salvar("mensagemPerfil", anterior);
   });
 
   ligarFormulario("formDespesa", "mensagemDespesa", () => {

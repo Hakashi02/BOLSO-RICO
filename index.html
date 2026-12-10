@@ -1127,6 +1127,18 @@
             <div class="profile-avatar" id="perfilAvatar">U</div>
             <h3 id="perfilNome">Minha conta</h3>
             <p id="perfilEmail">Conta pessoal</p>
+            <form id="formPerfil" class="finance-form perfil-form">
+              <div>
+                <label for="perfilNomeInput">Seu nome</label>
+                <input type="text" id="perfilNomeInput" placeholder="Ex.: Wesley" maxlength="60">
+              </div>
+              <div>
+                <label for="perfilFotoInput">Sua foto</label>
+                <input type="file" id="perfilFotoInput" accept="image/*">
+              </div>
+              <button type="submit" class="finance-button">Salvar perfil</button>
+              <p id="mensagemPerfil" class="finance-message" role="status"></p>
+            </form>
           </section>
 
           <section class="panel-card">
