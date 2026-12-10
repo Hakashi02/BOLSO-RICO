@@ -1124,18 +1124,18 @@
         <div class="panel-grid">
 
           <section class="panel-card profile-card">
-            <div class="profile-avatar" id="perfilAvatar">U</div>
+            <div class="perfil-foto-wrap">
+              <div class="profile-avatar" id="perfilAvatar">U</div>
+              <label class="perfil-lapis" for="perfilFotoInput" title="Trocar foto" aria-label="Trocar foto">✎</label>
+            </div>
             <h3 id="perfilNome">Minha conta</h3>
             <p id="perfilEmail">Conta pessoal</p>
             <form id="formPerfil" class="finance-form perfil-form">
               <div>
                 <label for="perfilNomeInput">Seu nome</label>
-                <input type="text" id="perfilNomeInput" placeholder="Ex.: Wesley" maxlength="60">
+                <input type="text" id="perfilNomeInput" placeholder="Ex.: nome" maxlength="60">
               </div>
-              <div>
-                <label for="perfilFotoInput">Sua foto</label>
-                <input type="file" id="perfilFotoInput" accept="image/*">
-              </div>
+              <input type="file" id="perfilFotoInput" accept="image/*" class="hidden">
               <button type="submit" class="finance-button">Salvar perfil</button>
               <p id="mensagemPerfil" class="finance-message" role="status"></p>
             </form>

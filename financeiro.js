@@ -594,6 +594,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Mostra a foto escolhida no círculo na hora, antes de salvar
+  $("perfilFotoInput")?.addEventListener("change", () => {
+    const arquivo = $("perfilFotoInput").files?.[0];
+    if (!arquivo) return;
+    const url = URL.createObjectURL(arquivo);
+    ["perfilAvatar", "userAvatar"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "Foto do perfil";
+      el.append(img);
+    });
+  });
+
   $("formPerfil")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const anterior = structuredClone(dados);
