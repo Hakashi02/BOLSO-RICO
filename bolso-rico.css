@@ -443,3 +443,13 @@ body.teclado-aberto .bottom-nav { display: none; }
   background: var(--surface2); color: var(--bolso); font-size: 24px; font-weight: 800;
 }
 .mes-total { border-top: 2px solid var(--line); margin-top: 6px; padding-top: 12px; }
+
+/* Perfil mais limpo, tipo banco digital */
+.profile-menu { gap: 0; }
+.profile-menu button {
+  min-height: 0; padding: 13px 4px; font-size: 15px; font-weight: 600;
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+}
+.profile-menu button:last-child { border-bottom: 0; }
+.profile-menu button:hover { background: var(--surface2); }
+.profile-card { padding: 18px; }
