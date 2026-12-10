@@ -100,7 +100,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ? "Entrar"
       : "Criar conta";
 
-    // Evita carregar a senha de login na tela de cadastro
+    // Não carrega dados digitados de uma tela para a outra
+    nomeInput.value = "";
+    emailInput.value = "";
     senhaInput.value = "";
     confirmarInput.value = "";
 
