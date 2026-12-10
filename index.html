@@ -13,9 +13,6 @@
   <link rel="apple-touch-icon" href="assets/icone.svg">
   <link rel="manifest" href="manifest.json">
 
-  <link rel="stylesheet" href="estilo.css">
-  <link rel="stylesheet" href="painel.css">
-  <link rel="stylesheet" href="financeiro.css">
   <link rel="stylesheet" href="bolso-rico.css">
 </head>
 
@@ -84,7 +81,7 @@
             type="password"
             id="senha"
             placeholder="Digite sua senha"
-            minlength="6"
+            minlength="8"
             required
           >
         </div>
@@ -95,7 +92,7 @@
             type="password"
             id="confirmarSenha"
             placeholder="Digite a senha novamente"
-            minlength="6"
+            minlength="8"
           >
         </div>
 
@@ -104,7 +101,7 @@
         </button>
 
         <p id="authMessage" class="message" role="status"></p>
-        <button type="button" id="esqueciSenha" class="auth-tab">Esqueci minha senha</button>
+        <button type="button" id="esqueciSenha" class="forgot-link">Esqueci minha senha</button>
 
       </form>
 
@@ -115,7 +112,7 @@
       <button type="button" id="googleLogin" class="social-btn">
         <img
           src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-          alt=""
+          alt="" onerror="this.remove()"
         >
         Continuar com Google
       </button>
@@ -123,7 +120,7 @@
       <button type="button" id="appleLogin" class="social-btn">
         <img
           src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/apple.svg"
-          alt=""
+          alt="" onerror="this.remove()"
         >
         Continuar com Apple
       </button>
@@ -223,6 +220,10 @@
           Previsão
         </button>
 
+        <button type="button" id="abaPerfil" data-tab="painelPerfil">
+          Perfil
+        </button>
+
       </nav>
 
 
@@ -293,15 +294,16 @@
 
         </div>
 
+        <div class="donuts-grid">
         <section class="panel-card">
           <h3>Resumo do dinheiro</h3>
           <div id="graficoRendimentosNovo" class="donut-chart" role="img" aria-label="Gráfico de rendimentos, gastos e saldo do mês">
             <div class="donut-center"><strong id="saldoMesNovo">R$ 0,00</strong><small>saldo restante</small></div>
           </div>
           <div class="finance-list">
-            <div class="finance-item"><strong>Salário</strong><strong id="legendaRendimentosMesNovo">R$ 0,00</strong></div>
-            <div class="finance-item"><strong>Despesas do mês</strong><strong id="legendaGastosMesNovo">R$ 0,00</strong></div>
-            <div class="finance-item"><strong>Saldo restante</strong><strong id="legendaSaldoMesNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-green"></span>Salário e entradas</span><strong id="legendaRendimentosMesNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-red"></span>Despesas do mês</span><strong id="legendaGastosMesNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-teal"></span>Saldo restante</span><strong id="legendaSaldoMesNovo">R$ 0,00</strong></div>
           </div>
         </section>
 
@@ -318,11 +320,12 @@
             <div class="donut-center"><strong id="creditoDisponivelNovo">R$ 0,00</strong><small>disponível</small></div>
           </div>
           <div class="finance-list">
-            <div class="finance-item"><strong>Crédito disponível</strong><strong id="legendaCreditoDisponivelNovo">R$ 0,00</strong></div>
-            <div class="finance-item"><strong>Crédito utilizado</strong><strong id="legendaCreditoUtilizadoNovo">R$ 0,00</strong></div>
-            <div class="finance-item"><strong>Parcelas já pagas</strong><strong id="legendaDespesasMesNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-green"></span>Crédito disponível</span><strong id="legendaCreditoDisponivelNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-amber"></span>Crédito utilizado</span><strong id="legendaCreditoUtilizadoNovo">R$ 0,00</strong></div>
+            <div class="finance-item"><span class="legend-label"><span class="legend-dot dot-teal"></span>Parcelas já pagas</span><strong id="legendaDespesasMesNovo">R$ 0,00</strong></div>
           </div>
         </section>
+        </div>
 
         <div class="panel-grid">
 
@@ -744,7 +747,7 @@
               </div>
             </div>
 
-            <div class="finance-item">
+            <div class="finance-item total-row">
               <strong>Total pendente</strong>
               <strong id="totalPendente" class="value-negative">
                 R$ 0,00
@@ -902,12 +905,12 @@
             Veja quais compras estarão presentes em cada mês.
           </p>
 
-          <div>
+          <div class="filter-field">
             <label for="mesFatura">Selecionar mês</label>
             <input type="month" id="mesFatura">
           </div>
 
-          <div id="listaFaturaMensal" class="finance-list">
+          <div id="listaFaturaMensal" class="finance-list" style="margin-top:14px">
             <div class="empty-state">
               Suas parcelas futuras aparecerão aqui.
             </div>
@@ -931,14 +934,14 @@
 
         <section class="panel-card">
 
-          <div class="panel-grid">
+          <div class="filter-grid">
 
-            <div>
+            <div class="filter-field">
               <label for="calendarioMes">Escolher mês</label>
               <input type="month" id="calendarioMes">
             </div>
 
-            <div>
+            <div class="filter-field">
               <label for="calendarioFiltro">Filtrar eventos</label>
               <select id="calendarioFiltro">
                 <option value="todos">Todos</option>
@@ -988,9 +991,9 @@
 
         <section class="panel-card">
 
-          <div class="panel-grid">
+          <div class="filter-grid">
 
-            <div>
+            <div class="filter-field">
               <label for="historicoFiltro">Tipo de movimentação</label>
               <select id="historicoFiltro">
                 <option value="todos">Todas</option>
@@ -1002,7 +1005,7 @@
               </select>
             </div>
 
-            <div>
+            <div class="filter-field">
               <label for="historicoMes">Mês</label>
               <input type="month" id="historicoMes">
             </div>
@@ -1077,6 +1080,41 @@
 
       </section>
 
+
+      <!-- =================================
+           PERFIL
+      ================================== -->
+
+      <section id="painelPerfil" class="dashboard-panel">
+
+        <div class="section-heading">
+          <h2>Meu perfil</h2>
+          <p>Sua conta no Bolso Rico.</p>
+        </div>
+
+        <div class="panel-grid">
+
+          <section class="panel-card profile-card">
+            <div class="profile-avatar" id="perfilAvatar">U</div>
+            <h3 id="perfilNome">Minha conta</h3>
+            <p id="perfilEmail">Conta pessoal</p>
+          </section>
+
+          <section class="panel-card">
+            <h3>Minha conta</h3>
+            <div class="profile-menu">
+              <button type="button" data-ir-para="painelSalario">Meu salário <span class="seta">›</span></button>
+              <button type="button" data-ir-para="painelVisaoGeral">Limite de crédito <span class="seta">›</span></button>
+              <button type="button" data-ir-para="painelDespesas">Minhas despesas <span class="seta">›</span></button>
+              <button type="button" data-ir-para="painelParcelas">Minhas parcelas <span class="seta">›</span></button>
+              <button type="button" id="perfilSair" class="sair">Sair da conta <span class="seta">›</span></button>
+            </div>
+          </section>
+
+        </div>
+
+      </section>
+
     </div>
 
   </main>
@@ -1092,7 +1130,7 @@
 
       <h1>Bolso Rico | Administração</h1>
 
-      <div>
+      <div class="topbar-actions">
         <span id="adminLabel">Administrador</span>
 
         <button type="button" id="adminAbrirPainel">Abrir meu painel</button>
@@ -1114,7 +1152,7 @@
 
         <div class="panel">
           <h3>Total de usuários</h3>
-          <p id="adminTotalUsuarios">0</p>
+          <p id="adminTotalUsuarios" class="admin-total">0</p>
         </div>
 
       </div>

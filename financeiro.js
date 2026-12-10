@@ -107,10 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function itemHTML(titulo, detalhe, valor, tipo, id) {
     const sinal = tipo === "entrada" ? "+" : tipo === "saida" ? "-" : "";
+    const classeValor = tipo === "entrada" ? "value-positive" : tipo === "saida" ? "value-negative" : "";
     return `<div class="finance-item">
-      <div><strong></strong><br><small></small></div>
-      <div><strong>${sinal} ${dinheiro(valor)}</strong>
-      ${id ? `<br><button type="button" class="finance-button secondary" data-excluir="${tipo}:${String(id).replace(/[^a-zA-Z0-9_-]/g, "")}">Excluir</button>` : ""}
+      <div class="item-main"><strong></strong><small></small></div>
+      <div class="item-side"><span class="item-value ${classeValor}">${sinal} ${dinheiro(valor)}</span>
+      ${id ? `<span class="item-actions"><button type="button" class="finance-button danger" data-excluir="${tipo}:${String(id).replace(/[^a-zA-Z0-9_-]/g, "")}">Excluir</button></span>` : ""}
       </div></div>`;
   }
 
@@ -271,7 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         titulo: compra.produto,
         detalhe: `${compra.quantidade}x de ${dinheiro(Number(compra.valorTotal) / Number(compra.quantidade))}`,
         html: itemHTML(compra.produto, "", compra.valorTotal, "parcela", compra.id)
-          .replace("</div></div>", `<br><button type="button" class="finance-button secondary" data-pagar-parcela="${String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "")}">Marcar parcela como paga (${Number(compra.parcelasPagas || 0)}/${compra.quantidade})</button></div></div>`),
+          .replace(/<\/div>\s*<\/div>$/, `<span class="item-actions"><button type="button" class="finance-button secondary" data-pagar-parcela="${String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "")}">Marcar parcela como paga (${Number(compra.parcelasPagas || 0)}/${compra.quantidade})</button></span></div></div>`),
       })),
       "Nenhuma compra parcelada cadastrada."
     );
@@ -310,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const grafico = $("graficoCreditoNovo");
     if (grafico) {
       if (totalRodinha <= 0) {
-        grafico.style.background = "#334155";
+        grafico.style.background = "#d3e5e8";
       } else {
         const pDisponivel = creditoDisponivel / totalRodinha * 100;
         grafico.style.background = `conic-gradient(#22c55e 0% ${pDisponivel}%, #f59e0b ${pDisponivel}% 100%)`;
@@ -329,7 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const graficoRendimentos = $("graficoRendimentosNovo");
     if (graficoRendimentos) {
       const totalRendimentos = rendimentosMes + gastosMes;
-      if (totalRendimentos <= 0) graficoRendimentos.style.background = "#334155";
+      if (totalRendimentos <= 0) graficoRendimentos.style.background = "#d3e5e8";
       else {
         const pRendimentos = rendimentosMes / totalRendimentos * 100;
         graficoRendimentos.style.background = `conic-gradient(#22c55e 0% ${pRendimentos}%, #ef4444 ${pRendimentos}% 100%)`;
@@ -351,7 +352,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const eventosParcelas = parcelasDoMes(mes).map((item) => ({
       descricao: item.titulo, valor: item.valor, data: item.data, categoria: "Parcela", tipo: "parcela",
     }));
-    const eventosSalario = dados.salario?.primeiroPagamento?.startsWith(mes)
+    const jaTemSalarioNoMes = dados.entradas.some((item) => item.categoria === "Salário" && String(item.data).startsWith(mes));
+    const eventosSalario = !jaTemSalarioNoMes && dados.salario?.primeiroPagamento?.startsWith(mes)
       ? [{ descricao: dados.salario.descricao || "Salário", valor: dados.salario.valor, data: dados.salario.primeiroPagamento, categoria: "Salário", tipo: "salario" }]
       : [];
     let eventos = [...movimentacoes(), ...eventosParcelas, ...eventosSalario]
@@ -367,7 +369,24 @@ document.addEventListener("DOMContentLoaded", () => {
       "Nenhum evento cadastrado."
     );
     const grid = $("calendarioGrid");
-    if (grid) grid.innerHTML = "";
+    if (grid) {
+      const [ano, mesNumero] = mes.split("-").map(Number);
+      const primeiroDia = new Date(ano, mesNumero - 1, 1);
+      const inicioGrade = new Date(ano, mesNumero - 1, 1 - primeiroDia.getDay());
+      const hoje = hojeISO();
+      let html = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+        .map((dia) => `<div class="calendar-weekday">${dia}</div>`).join("");
+      for (let i = 0; i < 42; i++) {
+        const data = new Date(inicioGrade.getFullYear(), inicioGrade.getMonth(), inicioGrade.getDate() + i);
+        const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+        const doMes = data.getMonth() === mesNumero - 1;
+        const pontos = eventos.filter((item) => String(item.data) === iso)
+          .slice(0, 4)
+          .map((item) => `<span class="dia-ponto ponto-${item.tipo}"></span>`).join("");
+        html += `<div class="calendar-day${doMes ? "" : " fora-do-mes"}${iso === hoje ? " hoje" : ""}"><span class="dia-numero">${data.getDate()}</span><span class="dia-eventos">${pontos}</span></div>`;
+      }
+      grid.innerHTML = html;
+    }
 
     const filtroHistorico = $("historicoFiltro")?.value || "todos";
     const mesHistorico = $("historicoMes")?.value;
@@ -412,6 +431,13 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".dashboard-panel").forEach((painel) =>
         painel.classList.toggle("active", painel.id === botao.dataset.tab)
       );
+    });
+  });
+
+  document.querySelectorAll("[data-ir-para]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      document.querySelector(`.dashboard-nav [data-tab="${botao.dataset.irPara}"]`)?.click();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
   });
 

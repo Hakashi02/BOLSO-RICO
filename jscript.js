@@ -57,7 +57,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function mostrarMensagem(texto, erro = false) {
     mensagem.textContent = texto;
-    mensagem.style.color = erro ? "#ff7070" : "#7ee0a1";
+    mensagem.classList.toggle("erro", Boolean(texto) && erro);
+    mensagem.classList.toggle("sucesso", Boolean(texto) && !erro);
+  }
+
+  function preencherPerfil(usuario) {
+    const nomeUsuario = usuario.user_metadata?.full_name || usuario.email || "Minha conta";
+    document.getElementById("userLabel").textContent = nomeUsuario;
+    const inicial = nomeUsuario.trim().charAt(0).toUpperCase() || "U";
+    document.getElementById("userAvatar").textContent = inicial;
+    document.getElementById("perfilAvatar").textContent = inicial;
+    document.getElementById("perfilNome").textContent = nomeUsuario;
+    document.getElementById("perfilEmail").textContent = usuario.email || "Conta pessoal";
   }
 
   // ========================================
@@ -184,16 +195,14 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      document.getElementById("userLabel").textContent =
-        nomeUsuario;
+      preencherPerfil(usuario);
 
       mostrarTela("app");
 
     } catch (erro) {
       console.error("Erro ao abrir painel:", erro);
 
-      document.getElementById("userLabel").textContent =
-        nomeUsuario;
+      preencherPerfil(usuario);
 
       mostrarTela("app");
     }
@@ -356,6 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("logoutBtn").addEventListener("click", sair);
+  document.getElementById("perfilSair")?.addEventListener("click", sair);
   document.getElementById("adminLogoutBtn").addEventListener("click", sair);
 
   // ========================================
