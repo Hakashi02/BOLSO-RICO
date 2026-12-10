@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // ========================================
 
   if (!window.supabase || !window.MONEYTRACK_CONFIG) {
-    alert("Erro na configuração do Supabase. Verifique o Config.js.");
+    alert("Erro na configuração do Supabase. Verifique o config.js.");
     return;
   }
 

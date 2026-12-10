@@ -1,0 +1,413 @@
+// Painel financeiro do MoneyTrack.
+// Salva os dados do usuário logado em public.moneytrack_dados (Supabase).
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.supabase || !window.MONEYTRACK_CONFIG) return;
+
+  const supabase = window.supabase.createClient(
+    window.MONEYTRACK_CONFIG.SUPABASE_URL,
+    window.MONEYTRACK_CONFIG.SUPABASE_ANON_KEY
+  );
+
+  const $ = (id) => document.getElementById(id);
+  const dinheiro = (valor) =>
+    Number(valor || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  const hojeISO = () => new Date().toISOString().slice(0, 10);
+  const novoId = () =>
+    window.crypto?.randomUUID?.() || String(Date.now() + Math.random());
+
+  let usuario = null;
+  let dados = dadosVazios();
+
+  function dadosVazios() {
+    return {
+      salario: null,
+      entradas: [],
+      saidas: [],
+      despesas: [],
+      parcelas: [],
+    };
+  }
+
+  function normalizar(bruto) {
+    const base = dadosVazios();
+    if (!bruto || typeof bruto !== "object") return base;
+    return {
+      salario: bruto.salario || null,
+      entradas: Array.isArray(bruto.entradas) ? bruto.entradas : [],
+      saidas: Array.isArray(bruto.saidas) ? bruto.saidas : [],
+      despesas: Array.isArray(bruto.despesas) ? bruto.despesas : [],
+      parcelas: Array.isArray(bruto.parcelas) ? bruto.parcelas : [],
+    };
+  }
+
+  async function carregar() {
+    if (!usuario) return;
+    const { data, error } = await supabase
+      .from("moneytrack_dados")
+      .select("dados")
+      .eq("user_id", usuario.id)
+      .maybeSingle();
+    if (error) {
+      console.error("Erro ao carregar dados financeiros:", error);
+      return;
+    }
+    dados = normalizar(data?.dados);
+    preencherSalario();
+    renderizar();
+  }
+
+  async function salvar(mensagemId) {
+    if (!usuario) return false;
+    const { error } = await supabase.from("moneytrack_dados").upsert({
+      user_id: usuario.id,
+      dados,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) {
+      console.error("Erro ao salvar dados financeiros:", error);
+      if (mensagemId) $(mensagemId).textContent = "Não foi possível salvar. Tente de novo.";
+      return false;
+    }
+    if (mensagemId) $(mensagemId).textContent = "Salvo com sucesso.";
+    renderizar();
+    return true;
+  }
+
+  function noPeriodo(dataISO) {
+    if (!dataISO) return false;
+    const periodo = $("periodo")?.value || "mes";
+    const hoje = hojeISO();
+    if (periodo === "dia") return dataISO === hoje;
+    if (periodo === "ano") return dataISO.slice(0, 4) === hoje.slice(0, 4);
+    return dataISO.slice(0, 7) === hoje.slice(0, 7);
+  }
+
+  function soma(itens) {
+    return itens.reduce((total, item) => total + Number(item.valor || 0), 0);
+  }
+
+  function itemHTML(titulo, detalhe, valor, tipo, id) {
+    const sinal = tipo === "entrada" ? "+" : tipo === "saida" ? "-" : "";
+    return `<div class="finance-item">
+      <div><strong></strong><br><small></small></div>
+      <div><strong>${sinal} ${dinheiro(valor)}</strong>
+      ${id ? `<br><button type="button" class="finance-button secondary" data-excluir="${tipo}:${id}">Excluir</button>` : ""}
+      </div></div>`;
+  }
+
+  function preencherLista(id, itens, vazio) {
+    const lista = $(id);
+    if (!lista) return;
+    if (!itens.length) {
+      lista.innerHTML = `<div class="empty-state">${vazio}</div>`;
+      return;
+    }
+    lista.innerHTML = itens.map((item) => item.html).join("");
+    // Texto do usuário entra via textContent, nunca como HTML.
+    lista.querySelectorAll(".finance-item").forEach((elemento, indice) => {
+      elemento.querySelector("strong").textContent = itens[indice].titulo;
+      elemento.querySelector("small").textContent = itens[indice].detalhe || "";
+    });
+  }
+
+  function movimentacoes() {
+    const entradas = dados.entradas.map((item) => ({ ...item, tipo: "entrada" }));
+    const saidas = dados.saidas.map((item) => ({ ...item, tipo: "saida" }));
+    const despesas = dados.despesas
+      .filter((item) => item.status === "pago")
+      .map((item) => ({
+        id: item.id,
+        descricao: item.descricao,
+        valor: item.valor,
+        data: item.vencimento,
+        categoria: item.categoria,
+        tipo: "despesa",
+      }));
+    return [...entradas, ...saidas, ...despesas].sort((a, b) =>
+      String(b.data).localeCompare(String(a.data))
+    );
+  }
+
+  function parcelasDoMes(mes) {
+    const resultado = [];
+    dados.parcelas.forEach((compra) => {
+      const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
+      for (let i = 0; i < Number(compra.quantidade || 0); i++) {
+        const data = new Date(`${compra.primeiroVencimento}T12:00:00`);
+        data.setMonth(data.getMonth() + i);
+        const iso = data.toISOString().slice(0, 10);
+        if (iso.slice(0, 7) === mes) {
+          resultado.push({
+            titulo: compra.produto,
+            detalhe: `Parcela ${i + 1}/${compra.quantidade} • ${iso.split("-").reverse().join("/")}`,
+            valor: valorParcela,
+            data: iso,
+          });
+        }
+      }
+    });
+    return resultado;
+  }
+
+  function preencherSalario() {
+    if (!dados.salario) return;
+    $("salario").value = dados.salario.valor || "";
+    $("dataPagamentoSalario").value = dados.salario.diaPagamento || "";
+    $("primeiroPagamento").value = dados.salario.primeiroPagamento || "";
+    $("descricaoSalario").value = dados.salario.descricao || "";
+  }
+
+  function renderizar() {
+    const entradasPeriodo = dados.entradas.filter((item) => noPeriodo(item.data));
+    const saidasPeriodo = dados.saidas.filter((item) => noPeriodo(item.data));
+    const despesasPagasPeriodo = dados.despesas.filter(
+      (item) => item.status === "pago" && noPeriodo(item.vencimento)
+    );
+    const totalEntradas = soma(entradasPeriodo);
+    const totalSaidas = soma(saidasPeriodo) + soma(despesasPagasPeriodo);
+
+    $("saldoRestante").textContent = dinheiro(totalEntradas - totalSaidas);
+    $("totalEntradas").textContent = dinheiro(totalEntradas);
+    $("totalSaidas").textContent = dinheiro(totalSaidas);
+    $("valorSalario").textContent = dinheiro(dados.salario?.valor);
+    $("resumoSalario").textContent = dinheiro(dados.salario?.valor);
+    $("resumoDataPagamento").textContent = dados.salario?.primeiroPagamento
+      ? dados.salario.primeiroPagamento.split("-").reverse().join("/")
+      : "Não informado";
+    $("totalPago").textContent = dinheiro(
+      soma(dados.entradas.filter((item) => item.categoria === "Salário"))
+    );
+    $("totalPendente").textContent = dinheiro(
+      soma(dados.despesas.filter((item) => item.status !== "pago"))
+    );
+
+    const ultimas = movimentacoes().slice(0, 5).map((item) => ({
+      titulo: item.descricao,
+      detalhe: `${item.categoria || item.tipo} • ${String(item.data).split("-").reverse().join("/")}`,
+      html: itemHTML(item.descricao, "", item.valor, item.tipo),
+    }));
+    preencherLista("listaUltimasMovimentacoes", ultimas, "Suas movimentações aparecerão aqui.");
+
+    const vencimentos = dados.despesas
+      .filter((item) => item.status !== "pago")
+      .sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)))
+      .slice(0, 5)
+      .map((item) => ({
+        titulo: item.descricao,
+        detalhe: `Vence em ${String(item.vencimento).split("-").reverse().join("/")}`,
+        html: itemHTML(item.descricao, "", item.valor, "despesa"),
+      }));
+    preencherLista("listaProximosVencimentos", vencimentos, "Nenhuma conta cadastrada.");
+
+    const listaSimples = (itens, tipo) =>
+      [...itens]
+        .sort((a, b) => String(b.data || b.vencimento).localeCompare(String(a.data || a.vencimento)))
+        .map((item) => ({
+          titulo: item.descricao,
+          detalhe: `${item.categoria || ""} • ${String(item.data || item.vencimento).split("-").reverse().join("/")}`,
+          html: itemHTML(item.descricao, "", item.valor, tipo, item.id),
+        }));
+
+    preencherLista("listaEntradas", listaSimples(dados.entradas, "entrada"), "Nenhuma entrada registrada.");
+    preencherLista("listaSaidas", listaSimples(dados.saidas, "saida"), "Nenhuma saída registrada.");
+    preencherLista("listaDespesas", listaSimples(dados.despesas, "despesa"), "Nenhuma despesa cadastrada.");
+
+    const totalParcelas = dados.parcelas.reduce(
+      (total, compra) => total + Number(compra.valorTotal || 0), 0
+    );
+    const compromissoMensal = dados.parcelas.reduce(
+      (total, compra) => total + Number(compra.valorTotal || 0) / Number(compra.quantidade || 1), 0
+    );
+    $("totalComprasParceladas").textContent = dinheiro(totalParcelas);
+    $("quantidadeParcelasRestantes").textContent = String(
+      dados.parcelas.reduce((total, compra) => total + Number(compra.quantidade || 0), 0)
+    );
+    $("totalParcelasMensais").textContent = dinheiro(compromissoMensal);
+
+    preencherLista(
+      "listaParcelas",
+      dados.parcelas.map((compra) => ({
+        titulo: compra.produto,
+        detalhe: `${compra.quantidade}x de ${dinheiro(Number(compra.valorTotal) / Number(compra.quantidade))}`,
+        html: itemHTML(compra.produto, "", compra.valorTotal, "parcela", compra.id),
+      })),
+      "Nenhuma compra parcelada cadastrada."
+    );
+
+    const mesFatura = $("mesFatura")?.value || hojeISO().slice(0, 7);
+    preencherLista(
+      "listaFaturaMensal",
+      parcelasDoMes(mesFatura).map((item) => ({
+        ...item,
+        html: itemHTML(item.titulo, "", item.valor, "parcela"),
+      })),
+      "Suas parcelas futuras aparecerão aqui."
+    );
+
+    renderizarCalendarioEHistorico();
+    renderizarPrevisao(totalEntradas, totalSaidas, compromissoMensal);
+  }
+
+  function renderizarCalendarioEHistorico() {
+    const mes = $("calendarioMes")?.value || hojeISO().slice(0, 7);
+    const filtro = $("calendarioFiltro")?.value || "todos";
+    let eventos = movimentacoes().filter((item) => String(item.data).startsWith(mes));
+    if (filtro !== "todos") eventos = eventos.filter((item) => item.tipo === filtro);
+    preencherLista(
+      "listaEventosCalendario",
+      eventos.map((item) => ({
+        titulo: item.descricao,
+        detalhe: String(item.data).split("-").reverse().join("/"),
+        html: itemHTML(item.descricao, "", item.valor, item.tipo),
+      })),
+      "Nenhum evento cadastrado."
+    );
+    const grid = $("calendarioGrid");
+    if (grid) grid.innerHTML = "";
+
+    const filtroHistorico = $("historicoFiltro")?.value || "todos";
+    const mesHistorico = $("historicoMes")?.value;
+    let historico = movimentacoes();
+    if (filtroHistorico !== "todos") historico = historico.filter((item) => item.tipo === filtroHistorico);
+    if (mesHistorico) historico = historico.filter((item) => String(item.data).startsWith(mesHistorico));
+    preencherLista(
+      "listaHistorico",
+      historico.map((item) => ({
+        titulo: item.descricao,
+        detalhe: `${item.categoria || item.tipo} • ${String(item.data).split("-").reverse().join("/")}`,
+        html: itemHTML(item.descricao, "", item.valor, item.tipo),
+      })),
+      "Seu histórico aparecerá aqui."
+    );
+  }
+
+  function renderizarPrevisao(entradas, saidas, parcelas) {
+    const salario = Number(dados.salario?.valor || 0);
+    const entradasPrevistas = Math.max(entradas, salario);
+    $("previsaoEntradas").textContent = dinheiro(entradasPrevistas);
+    $("previsaoSaidas").textContent = dinheiro(saidas);
+    $("previsaoParcelas").textContent = dinheiro(parcelas);
+    $("previsaoSaldo").textContent = dinheiro(entradasPrevistas - saidas - parcelas);
+    preencherLista(
+      "listaPrevisao",
+      [{
+        titulo: "Próximo mês",
+        detalhe: "Estimativa com salário, saídas e parcelas atuais",
+        html: itemHTML("Próximo mês", "", entradasPrevistas - saidas - parcelas, "entrada"),
+      }],
+      "Suas previsões aparecerão aqui."
+    );
+  }
+
+  // Abas do painel
+  document.querySelectorAll(".dashboard-nav [data-tab]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+      document.querySelectorAll(".dashboard-nav [data-tab]").forEach((item) =>
+        item.classList.toggle("active", item === botao)
+      );
+      document.querySelectorAll(".dashboard-panel").forEach((painel) =>
+        painel.classList.toggle("active", painel.id === botao.dataset.tab)
+      );
+    });
+  });
+
+  $("periodo")?.addEventListener("change", renderizar);
+  $("mesFatura")?.addEventListener("change", renderizar);
+  $("calendarioMes")?.addEventListener("change", renderizar);
+  $("calendarioFiltro")?.addEventListener("change", renderizar);
+  $("historicoMes")?.addEventListener("change", renderizar);
+  $("historicoFiltro")?.addEventListener("change", renderizar);
+
+  $("formSalario")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    dados.salario = {
+      valor: Number($("salario").value),
+      diaPagamento: Number($("dataPagamentoSalario").value),
+      primeiroPagamento: $("primeiroPagamento").value,
+      descricao: $("descricaoSalario").value.trim(),
+    };
+    await salvar("mensagemSalario");
+  });
+
+  function ligarFormulario(formId, mensagemId, montar) {
+    $(formId)?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      montar();
+      if (await salvar(mensagemId)) event.target.reset();
+    });
+  }
+
+  ligarFormulario("formEntrada", "mensagemEntrada", () => {
+    dados.entradas.push({
+      id: novoId(),
+      descricao: $("entradaDescricao").value.trim(),
+      valor: Number($("entradaValor").value),
+      data: $("entradaData").value,
+      categoria: $("entradaCategoria").value,
+      sentimento: $("entradaSentimento").value,
+    });
+  });
+
+  ligarFormulario("formSaida", "mensagemSaida", () => {
+    dados.saidas.push({
+      id: novoId(),
+      descricao: $("saidaDescricao").value.trim(),
+      valor: Number($("saidaValor").value),
+      data: $("saidaData").value,
+      categoria: $("saidaCategoria").value,
+      sentimento: $("saidaSentimento").value,
+    });
+  });
+
+  ligarFormulario("formDespesa", "mensagemDespesa", () => {
+    dados.despesas.push({
+      id: novoId(),
+      descricao: $("despesaDescricao").value.trim(),
+      valor: Number($("despesaValor").value),
+      vencimento: $("despesaVencimento").value,
+      categoria: $("despesaCategoria").value,
+      status: $("despesaStatus").value,
+    });
+  });
+
+  ligarFormulario("formParcela", "mensagemParcela", () => {
+    dados.parcelas.push({
+      id: novoId(),
+      produto: $("parcelaProduto").value.trim(),
+      valorTotal: Number($("parcelaValorTotal").value),
+      quantidade: Number($("parcelaQuantidade").value),
+      dataCompra: $("parcelaDataCompra").value,
+      primeiroVencimento: $("parcelaPrimeiroVencimento").value,
+      metodo: $("parcelaMetodo").value,
+      observacao: $("parcelaObservacao")?.value.trim() || "",
+    });
+  });
+
+  document.addEventListener("click", async (event) => {
+    const botao = event.target.closest("[data-excluir]");
+    if (!botao) return;
+    const [tipo, id] = botao.dataset.excluir.split(":");
+    const colecao = { entrada: "entradas", saida: "saidas", despesa: "despesas", parcela: "parcelas" }[tipo];
+    if (!colecao) return;
+    dados[colecao] = dados[colecao].filter((item) => item.id !== id);
+    await salvar();
+  });
+
+  supabase.auth.onAuthStateChange((_evento, session) => {
+    usuario = session?.user || null;
+    if (usuario) carregar();
+    else {
+      dados = dadosVazios();
+      renderizar();
+    }
+  });
+
+  supabase.auth.getSession().then(({ data }) => {
+    usuario = data.session?.user || null;
+    if (usuario) carregar();
+    else renderizar();
+  });
+});
