@@ -14,12 +14,18 @@ document.addEventListener("DOMContentLoaded", () => {
       style: "currency",
       currency: "BRL",
     });
-  const hojeISO = () => new Date().toISOString().slice(0, 10);
+  const hojeISO = () => {
+    const agora = new Date();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${agora.getFullYear()}-${mes}-${dia}`;
+  };
   const novoId = () =>
     window.crypto?.randomUUID?.() || String(Date.now() + Math.random());
 
   let usuario = null;
   let dados = dadosVazios();
+  let carregado = false;
 
   function dadosVazios() {
     return {
@@ -52,15 +58,21 @@ document.addEventListener("DOMContentLoaded", () => {
       .maybeSingle();
     if (error) {
       console.error("Erro ao carregar dados financeiros:", error);
+      carregado = false;
+      alert("Não foi possível carregar seus dados. Recarregue a página antes de cadastrar algo, para não perder informações.");
       return;
     }
     dados = normalizar(data?.dados);
+    carregado = true;
     preencherSalario();
     renderizar();
   }
 
-  async function salvar(mensagemId) {
-    if (!usuario) return false;
+  async function salvar(mensagemId, anterior) {
+    if (!usuario || !carregado) {
+      if (mensagemId) $(mensagemId).textContent = "Aguarde o carregamento dos seus dados.";
+      return false;
+    }
     const { error } = await supabase.from("moneytrack_dados").upsert({
       user_id: usuario.id,
       dados,
@@ -68,6 +80,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     if (error) {
       console.error("Erro ao salvar dados financeiros:", error);
+      if (anterior) dados = anterior;
+      renderizar();
       if (mensagemId) $(mensagemId).textContent = "Não foi possível salvar. Tente de novo.";
       return false;
     }
@@ -94,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return `<div class="finance-item">
       <div><strong></strong><br><small></small></div>
       <div><strong>${sinal} ${dinheiro(valor)}</strong>
-      ${id ? `<br><button type="button" class="finance-button secondary" data-excluir="${tipo}:${id}">Excluir</button>` : ""}
+      ${id ? `<br><button type="button" class="finance-button secondary" data-excluir="${tipo}:${String(id).replace(/[^a-zA-Z0-9_-]/g, "")}">Excluir</button>` : ""}
       </div></div>`;
   }
 
@@ -136,9 +150,10 @@ document.addEventListener("DOMContentLoaded", () => {
     dados.parcelas.forEach((compra) => {
       const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
       for (let i = 0; i < Number(compra.quantidade || 0); i++) {
-        const data = new Date(`${compra.primeiroVencimento}T12:00:00`);
-        data.setMonth(data.getMonth() + i);
-        const iso = data.toISOString().slice(0, 10);
+        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
+        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
+        const data = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const iso = `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,"0")}-${String(data.getDate()).padStart(2,"0")}`;
         if (iso.slice(0, 7) === mes) {
           resultado.push({
             titulo: compra.produto,
@@ -202,6 +217,16 @@ document.addEventListener("DOMContentLoaded", () => {
       }));
     preencherLista("listaProximosVencimentos", vencimentos, "Nenhuma conta cadastrada.");
 
+    preencherLista(
+      "historicoSalario",
+      dados.entradas.filter((item) => item.categoria === "Salário").map((item) => ({
+        titulo: item.descricao,
+        detalhe: String(item.data).split("-").reverse().join("/"),
+        html: itemHTML(item.descricao, "", item.valor, "entrada"),
+      })),
+      "Nenhum pagamento registrado."
+    );
+
     const listaSimples = (itens, tipo) =>
       [...itens]
         .sort((a, b) => String(b.data || b.vencimento).localeCompare(String(a.data || a.vencimento)))
@@ -222,10 +247,21 @@ document.addEventListener("DOMContentLoaded", () => {
       (total, compra) => total + Number(compra.valorTotal || 0) / Number(compra.quantidade || 1), 0
     );
     $("totalComprasParceladas").textContent = dinheiro(totalParcelas);
-    $("quantidadeParcelasRestantes").textContent = String(
-      dados.parcelas.reduce((total, compra) => total + Number(compra.quantidade || 0), 0)
+    const mesAtual = hojeISO().slice(0, 7);
+    let restantes = 0;
+    dados.parcelas.forEach((compra) => {
+      for (let i = 0; i < Number(compra.quantidade || 0); i++) {
+        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
+        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
+        const vencimento = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const iso = `${vencimento.getFullYear()}-${String(vencimento.getMonth()+1).padStart(2,"0")}-${String(vencimento.getDate()).padStart(2,"0")}`;
+        if (iso >= hojeISO()) restantes++;
+      }
+    });
+    $("quantidadeParcelasRestantes").textContent = String(restantes);
+    $("totalParcelasMensais").textContent = dinheiro(
+      soma(parcelasDoMes(mesAtual))
     );
-    $("totalParcelasMensais").textContent = dinheiro(compromissoMensal);
 
     preencherLista(
       "listaParcelas",
@@ -248,13 +284,25 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     renderizarCalendarioEHistorico();
-    renderizarPrevisao(totalEntradas, totalSaidas, compromissoMensal);
+    const mesAtualPrevisao = hojeISO().slice(0, 7);
+    renderizarPrevisao(
+      soma(dados.entradas.filter((item) => String(item.data).startsWith(mesAtualPrevisao))),
+      soma(dados.saidas.filter((item) => String(item.data).startsWith(mesAtualPrevisao))),
+      soma(parcelasDoMes(mesAtualPrevisao))
+    );
   }
 
   function renderizarCalendarioEHistorico() {
     const mes = $("calendarioMes")?.value || hojeISO().slice(0, 7);
     const filtro = $("calendarioFiltro")?.value || "todos";
-    let eventos = movimentacoes().filter((item) => String(item.data).startsWith(mes));
+    const eventosParcelas = parcelasDoMes(mes).map((item) => ({
+      descricao: item.titulo, valor: item.valor, data: item.data, categoria: "Parcela", tipo: "parcela",
+    }));
+    const eventosSalario = dados.salario?.primeiroPagamento?.startsWith(mes)
+      ? [{ descricao: dados.salario.descricao || "Salário", valor: dados.salario.valor, data: dados.salario.primeiroPagamento, categoria: "Salário", tipo: "salario" }]
+      : [];
+    let eventos = [...movimentacoes(), ...eventosParcelas, ...eventosSalario]
+      .filter((item) => String(item.data).startsWith(mes));
     if (filtro !== "todos") eventos = eventos.filter((item) => item.tipo === filtro);
     preencherLista(
       "listaEventosCalendario",
@@ -286,7 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderizarPrevisao(entradas, saidas, parcelas) {
     const salario = Number(dados.salario?.valor || 0);
-    const entradasPrevistas = Math.max(entradas, salario);
+    const entradasPrevistas = entradas + (dados.entradas.some((item) => item.categoria === "Salário" && String(item.data).startsWith(hojeISO().slice(0,7))) ? 0 : salario);
     $("previsaoEntradas").textContent = dinheiro(entradasPrevistas);
     $("previsaoSaidas").textContent = dinheiro(saidas);
     $("previsaoParcelas").textContent = dinheiro(parcelas);
@@ -323,20 +371,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("formSalario")?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const anterior = structuredClone(dados);
     dados.salario = {
       valor: Number($("salario").value),
       diaPagamento: Number($("dataPagamentoSalario").value),
       primeiroPagamento: $("primeiroPagamento").value,
       descricao: $("descricaoSalario").value.trim(),
     };
-    await salvar("mensagemSalario");
+    await salvar("mensagemSalario", anterior);
   });
 
   function ligarFormulario(formId, mensagemId, montar) {
     $(formId)?.addEventListener("submit", async (event) => {
       event.preventDefault();
+      const anterior = structuredClone(dados);
       montar();
-      if (await salvar(mensagemId)) event.target.reset();
+      if (await salvar(mensagemId, anterior)) event.target.reset();
     });
   }
 
@@ -392,8 +442,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const [tipo, id] = botao.dataset.excluir.split(":");
     const colecao = { entrada: "entradas", saida: "saidas", despesa: "despesas", parcela: "parcelas" }[tipo];
     if (!colecao) return;
+    if (!window.confirm("Excluir este lançamento?")) return;
+    const anterior = structuredClone(dados);
     dados[colecao] = dados[colecao].filter((item) => item.id !== id);
-    await salvar();
+    await salvar(null, anterior);
   });
 
   supabase.auth.onAuthStateChange((_evento, session) => {
@@ -401,6 +453,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (usuario) carregar();
     else {
       dados = dadosVazios();
+      carregado = false;
       renderizar();
     }
   });

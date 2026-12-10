@@ -110,3 +110,24 @@
         flex-wrap: wrap;
     }
 }
+/* Revisao: painel novo */
+.dashboard-panel { display: none; }
+.dashboard-panel.active { display: block; }
+.dashboard { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.dashboard-brand, .dashboard-user { display: flex; align-items: center; gap: 12px; }
+.dashboard-subtitle { opacity: .8; margin: 4px 0 0; }
+.user-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #2563eb; color: #fff; font-weight: 700; }
+.section-heading { margin: 20px 0 12px; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.summary-card { padding: 16px; border-radius: 12px; background: rgba(255,255,255,.06); }
+.card-label { display: block; opacity: .8; }
+.card-value { display: block; font-size: 1.5rem; margin: 8px 0; }
+.card-description { opacity: .7; }
+.empty-state { opacity: .75; padding: 12px 0; }
+.finance-button { cursor: pointer; }
+.finance-message { min-height: 1.2em; }
+.value-blue { color: #60a5fa; }
+.value-positive { color: #4ade80; }
+.value-negative { color: #f87171; }
+.calendar-grid { display: grid; gap: 8px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }

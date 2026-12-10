@@ -125,7 +125,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // 5. VERIFICAR USUÁRIO E ADMINISTRADOR
   // ========================================
 
+  let verificacaoAtual = 0;
+
   async function verificarSessao(session) {
+    const verificacao = ++verificacaoAtual;
     if (!session || !session.user) {
       mostrarTela("auth");
       return;
@@ -145,6 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("Erro ao verificar administrador:", error);
       }
 
+      if (verificacao !== verificacaoAtual) return;
       if (!error && administrador === true) {
         document.getElementById("adminLabel").textContent =
           nomeUsuario;
@@ -223,8 +227,8 @@ document.addEventListener("DOMContentLoaded", () => {
           return;
         }
 
-        if (senha.length < 6) {
-          mostrarMensagem("A senha precisa ter pelo menos 6 caracteres.", true);
+        if (senha.length < 8) {
+          mostrarMensagem("A senha precisa ter pelo menos 8 caracteres.", true);
           return;
         }
 
@@ -237,6 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
           email,
           password: senha,
           options: {
+            emailRedirectTo: window.location.origin + window.location.pathname,
             data: {
               full_name: nomeCompleto
             }
@@ -330,6 +335,25 @@ document.addEventListener("DOMContentLoaded", () => {
     mostrarTela("auth");
     trocarModo("login");
   }
+
+  document.getElementById("adminAbrirPainel")?.addEventListener("click", () => {
+    mostrarTela("app");
+  });
+
+  document.getElementById("esqueciSenha")?.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    if (!email) {
+      mostrarMensagem("Digite seu e-mail primeiro.", true);
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname,
+    });
+    mostrarMensagem(
+      error ? "Não foi possível enviar o e-mail de recuperação." : "Confira seu e-mail para redefinir a senha.",
+      Boolean(error)
+    );
+  });
 
   document.getElementById("logoutBtn").addEventListener("click", sair);
   document.getElementById("adminLogoutBtn").addEventListener("click", sair);

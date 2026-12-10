@@ -1,6 +1,6 @@
 create table if not exists public.moneytrack_dados (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  dados jsonb not null default '{"_parcelamentos": []}'::jsonb,
+  dados jsonb not null default '{"salario": null, "entradas": [], "saidas": [], "despesas": [], "parcelas": []}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -82,3 +82,27 @@ $$;
 
 revoke all on function public.list_moneytrack_users() from public;
 grant execute on function public.list_moneytrack_users() to authenticated;
+
+
+-- 5. Formato, tamanho e updated_at automaticos.
+alter table public.moneytrack_dados
+  drop constraint if exists moneytrack_dados_formato;
+alter table public.moneytrack_dados
+  add constraint moneytrack_dados_formato
+  check (jsonb_typeof(dados) = 'object' and pg_column_size(dados) < 1048576);
+
+create or replace function public.moneytrack_touch_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists moneytrack_dados_touch on public.moneytrack_dados;
+create trigger moneytrack_dados_touch
+  before update on public.moneytrack_dados
+  for each row execute function public.moneytrack_touch_updated_at();
