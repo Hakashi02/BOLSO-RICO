@@ -431,3 +431,6 @@ body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100
 
 /* Com teclado aberto, some a barra de baixo para não tampar o campo */
 body.teclado-aberto .bottom-nav { display: none; }
+
+.perfil-nav-foto { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
+.perfil-nav-foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }

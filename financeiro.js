@@ -267,7 +267,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if ($("userLabel")) $("userLabel").textContent = nome;
       if ($("perfilNomeInput") && document.activeElement !== $("perfilNomeInput")) $("perfilNomeInput").value = nome;
     }
-    ["perfilAvatar", "userAvatar"].forEach((id) => {
+    ["perfilAvatar", "userAvatar", "perfilNavFoto"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       if (foto) {
@@ -614,7 +614,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const arquivo = $("perfilFotoInput").files?.[0];
     if (!arquivo) return;
     const url = URL.createObjectURL(arquivo);
-    ["perfilAvatar", "userAvatar"].forEach((id) => {
+    ["perfilAvatar", "userAvatar", "perfilNavFoto"].forEach((id) => {
       const el = $(id);
       if (!el) return;
       el.innerHTML = "";
