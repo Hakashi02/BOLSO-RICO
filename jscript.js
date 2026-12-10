@@ -364,7 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   });
 
-  document.getElementById("logoutBtn").addEventListener("click", sair);
+  document.getElementById("logoutBtn")?.addEventListener("click", sair);
   document.getElementById("perfilSair")?.addEventListener("click", sair);
   document.getElementById("adminLogoutBtn").addEventListener("click", sair);
 
