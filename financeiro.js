@@ -22,6 +22,18 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const novoId = () =>
     window.crypto?.randomUUID?.() || String(Date.now() + Math.random());
+  // Data da parcela i (0 = primeira) a partir do primeiro vencimento,
+  // respeitando o último dia de meses mais curtos.
+  const dataDaParcela = (primeiroVencimento, i) => {
+    const base = new Date(`${primeiroVencimento}T12:00:00`);
+    if (Number.isNaN(base.getTime())) return null;
+    const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
+    return new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+  };
+  const mesAno = (data) => {
+    const texto = data.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+  };
 
   let usuario = null;
   let dados = dadosVazios();
@@ -155,9 +167,8 @@ document.addEventListener("DOMContentLoaded", () => {
     dados.parcelas.forEach((compra) => {
       const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
       for (let i = 0; i < Number(compra.quantidade || 0); i++) {
-        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
-        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
-        const data = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const data = dataDaParcela(compra.primeiroVencimento, i);
+        if (!data) continue;
         const iso = `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,"0")}-${String(data.getDate()).padStart(2,"0")}`;
         if (iso.slice(0, 7) === mes) {
           resultado.push({
@@ -218,13 +229,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const corpo = document.createElement("div");
       corpo.className = "compra-parcelas hidden";
       for (let i = 0; i < quantidade; i++) {
-        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
-        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
-        const vencimento = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const vencimento = dataDaParcela(compra.primeiroVencimento, i);
         const linha = document.createElement("div");
         linha.className = "parcela-linha" + (i < pagas ? " paga" : "");
         const texto = document.createElement("span");
-        texto.textContent = `Parcela ${i + 1}/${quantidade} • ${vencimento.toLocaleDateString("pt-BR")}`;
+        texto.textContent = vencimento
+          ? `Parcela ${i + 1}/${quantidade} • ${mesAno(vencimento)}`
+          : `Parcela ${i + 1}/${quantidade}`;
         const valor = document.createElement("strong");
         valor.textContent = dinheiro(valorParcela);
         linha.append(texto, valor);
@@ -755,15 +766,42 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Calcula automaticamente o valor da parcela por mês ao preencher
+  // Prévia instantânea: ao digitar o valor e a quantidade, já mostra o valor
+  // de cada parcela e gera a lista com os meses (1ª no mês do primeiro
+  // vencimento, 2ª no mês seguinte, e assim por diante).
   function atualizarValorParcela() {
     const total = Number($("parcelaValorTotal")?.value || 0);
-    const quantidade = Number($("parcelaQuantidade")?.value || 0);
+    const quantidade = Math.min(12, Math.max(0, Number($("parcelaQuantidade")?.value || 0)));
     const valorMes = quantidade > 0 ? total / quantidade : 0;
     if ($("parcelaValorMes")) $("parcelaValorMes").textContent = dinheiro(valorMes);
+    const lista = $("parcelaPreviewLista");
+    if (!lista) return;
+    lista.innerHTML = "";
+    if (!(total > 0) || !quantidade) return;
+    const primeiroVencimento = $("parcelaPrimeiroVencimento")?.value || hojeISO();
+    for (let i = 0; i < quantidade; i++) {
+      const vencimento = dataDaParcela(primeiroVencimento, i);
+      if (!vencimento) continue;
+      const item = document.createElement("li");
+      const rotulo = document.createElement("span");
+      rotulo.textContent = `${i + 1}/${quantidade} • ${mesAno(vencimento)}`;
+      const valor = document.createElement("strong");
+      valor.textContent = dinheiro(valorMes);
+      item.append(rotulo, valor);
+      lista.append(item);
+    }
+  }
+  // Datas já preenchidas com hoje para a prévia mostrar os meses na hora;
+  // o cliente pode trocar o primeiro vencimento e a lista se refaz.
+  if ($("parcelaDataCompra") && !$("parcelaDataCompra").value) $("parcelaDataCompra").value = hojeISO();
+  if ($("parcelaPrimeiroVencimento") && !$("parcelaPrimeiroVencimento").value) {
+    $("parcelaPrimeiroVencimento").value = hojeISO();
   }
   $("parcelaValorTotal")?.addEventListener("input", atualizarValorParcela);
+  $("parcelaQuantidade")?.addEventListener("input", atualizarValorParcela);
   $("parcelaQuantidade")?.addEventListener("change", atualizarValorParcela);
+  $("parcelaPrimeiroVencimento")?.addEventListener("input", atualizarValorParcela);
+  $("parcelaPrimeiroVencimento")?.addEventListener("change", atualizarValorParcela);
   atualizarValorParcela();
 
   ligarFormulario("formParcela", "mensagemParcela", () => {
@@ -776,8 +814,19 @@ document.addEventListener("DOMContentLoaded", () => {
       primeiroVencimento: $("parcelaPrimeiroVencimento").value,
       metodo: $("parcelaMetodo").value,
       observacao: $("parcelaObservacao")?.value.trim() || "",
-      parcelasPagas: 0,
+      parcelasPagas: Math.min(
+        Number($("parcelaQuantidade").value || 0),
+        Math.max(0, Number($("parcelaJaPagas")?.value || 0))
+      ),
     });
+  });
+  // Depois de salvar, o formulário limpa: repõe as datas de hoje e a prévia.
+  $("formParcela")?.addEventListener("reset", () => {
+    setTimeout(() => {
+      if ($("parcelaDataCompra")) $("parcelaDataCompra").value = hojeISO();
+      if ($("parcelaPrimeiroVencimento")) $("parcelaPrimeiroVencimento").value = hojeISO();
+      atualizarValorParcela();
+    }, 0);
   });
 
   document.addEventListener("click", async (event) => {

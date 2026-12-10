@@ -385,12 +385,27 @@ body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100
 #appView .dashboard-panel.active::-webkit-scrollbar { display: none; }
 
 .parcela-preview {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 13px 15px; border-radius: 14px;
   background: var(--surface2); border: 1px solid var(--line);
 }
-.parcela-preview span { font-weight: 600; color: var(--muted); font-size: 14px; }
-.parcela-preview strong { font-size: 20px; color: var(--bolso); white-space: nowrap; }
+.parcela-preview-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.parcela-preview-topo span { font-weight: 600; color: var(--muted); font-size: 14px; }
+.parcela-preview-topo strong { font-size: 20px; color: var(--bolso); white-space: nowrap; }
+.parcela-preview-lista {
+  list-style: none; margin: 10px 0 0; padding: 0;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px;
+}
+.parcela-preview-lista:empty { display: none; }
+.parcela-preview-lista li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 13px; color: var(--muted); white-space: nowrap;
+}
+.parcela-preview-lista li strong { color: var(--text); font-size: 13px; }
+@media (max-width: 380px) {
+  .parcela-preview-lista { grid-template-columns: 1fr; }
+}
 
 /* Compras parceladas em acordeão */
 .compra-card { border: 1px solid var(--line); border-radius: 16px; background: #f7fbfb; margin-bottom: 10px; overflow: hidden; }
