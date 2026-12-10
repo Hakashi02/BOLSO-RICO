@@ -1,4 +1,4 @@
-// Painel financeiro do MoneyTrack.
+// Painel financeiro do Bolso Rico.
 // Salva os dados do usuário logado em public.moneytrack_dados (Supabase).
 document.addEventListener("DOMContentLoaded", () => {
   if (!window.supabase || !window.MONEYTRACK_CONFIG) return;
@@ -270,7 +270,8 @@ document.addEventListener("DOMContentLoaded", () => {
       dados.parcelas.map((compra) => ({
         titulo: compra.produto,
         detalhe: `${compra.quantidade}x de ${dinheiro(Number(compra.valorTotal) / Number(compra.quantidade))}`,
-        html: itemHTML(compra.produto, "", compra.valorTotal, "parcela", compra.id),
+        html: itemHTML(compra.produto, "", compra.valorTotal, "parcela", compra.id)
+          .replace("</div></div>", `<br><button type="button" class="finance-button secondary" data-pagar-parcela="${String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "")}">Marcar parcela como paga (${Number(compra.parcelasPagas || 0)}/${compra.quantidade})</button></div></div>`),
       })),
       "Nenhuma compra parcelada cadastrada."
     );
@@ -290,16 +291,12 @@ document.addEventListener("DOMContentLoaded", () => {
     let creditoUtilizado = 0;
     dados.parcelas.forEach((compra) => {
       const valorParcela = Number(compra.valorTotal || 0) / Number(compra.quantidade || 1);
-      for (let i = 0; i < Number(compra.quantidade || 0); i++) {
-        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
-        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
-        const vencimento = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
-        const iso = `${vencimento.getFullYear()}-${String(vencimento.getMonth()+1).padStart(2,"0")}-${String(vencimento.getDate()).padStart(2,"0")}`;
-        if (iso >= hojeISO()) creditoUtilizado += valorParcela;
+      for (let i = Number(compra.parcelasPagas || 0); i < Number(compra.quantidade || 0); i++) {
+        creditoUtilizado += valorParcela;
       }
     });
-    const despesasMes = soma(dados.saidas.filter((item) => String(item.data).startsWith(mesCredito)))
-      + soma(dados.despesas.filter((item) => item.status === "pago" && String(item.vencimento).startsWith(mesCredito)));
+    const despesasMes = dados.parcelas.reduce((total, compra) =>
+      total + Number(compra.parcelasPagas || 0) * Number(compra.valorTotal || 0) / Number(compra.quantidade || 1), 0);
     const limite = Number(dados.limiteCredito || 0);
     const creditoDisponivel = Math.max(0, limite - creditoUtilizado);
     if ($("limiteCredito") && document.activeElement !== $("limiteCredito")) {
@@ -309,15 +306,33 @@ document.addEventListener("DOMContentLoaded", () => {
     $("legendaCreditoDisponivelNovo").textContent = dinheiro(creditoDisponivel);
     $("legendaCreditoUtilizadoNovo").textContent = dinheiro(creditoUtilizado);
     $("legendaDespesasMesNovo").textContent = dinheiro(despesasMes);
-    const totalRodinha = creditoDisponivel + creditoUtilizado + despesasMes;
+    const totalRodinha = creditoDisponivel + creditoUtilizado;
     const grafico = $("graficoCreditoNovo");
     if (grafico) {
       if (totalRodinha <= 0) {
         grafico.style.background = "#334155";
       } else {
         const pDisponivel = creditoDisponivel / totalRodinha * 100;
-        const pUtilizado = pDisponivel + creditoUtilizado / totalRodinha * 100;
-        grafico.style.background = `conic-gradient(#22c55e 0% ${pDisponivel}%, #f59e0b ${pDisponivel}% ${pUtilizado}%, #ef4444 ${pUtilizado}% 100%)`;
+        grafico.style.background = `conic-gradient(#22c55e 0% ${pDisponivel}%, #f59e0b ${pDisponivel}% 100%)`;
+      }
+    }
+
+    const rendimentosMes = Number(dados.salario?.valor || 0)
+      + soma(dados.entradas.filter((item) => item.categoria !== "Salário" && String(item.data).startsWith(mesCredito)));
+    const gastosMes = soma(dados.saidas.filter((item) => String(item.data).startsWith(mesCredito)))
+      + soma(dados.despesas.filter((item) => item.status === "pago" && String(item.vencimento).startsWith(mesCredito)));
+    const saldoMes = rendimentosMes - gastosMes;
+    $("saldoMesNovo").textContent = dinheiro(saldoMes);
+    $("legendaRendimentosMesNovo").textContent = dinheiro(rendimentosMes);
+    $("legendaGastosMesNovo").textContent = dinheiro(gastosMes);
+    $("legendaSaldoMesNovo").textContent = dinheiro(saldoMes);
+    const graficoRendimentos = $("graficoRendimentosNovo");
+    if (graficoRendimentos) {
+      const totalRendimentos = rendimentosMes + gastosMes;
+      if (totalRendimentos <= 0) graficoRendimentos.style.background = "#334155";
+      else {
+        const pRendimentos = rendimentosMes / totalRendimentos * 100;
+        graficoRendimentos.style.background = `conic-gradient(#22c55e 0% ${pRendimentos}%, #ef4444 ${pRendimentos}% 100%)`;
       }
     }
 
@@ -478,10 +493,21 @@ document.addEventListener("DOMContentLoaded", () => {
       primeiroVencimento: $("parcelaPrimeiroVencimento").value,
       metodo: $("parcelaMetodo").value,
       observacao: $("parcelaObservacao")?.value.trim() || "",
+      parcelasPagas: 0,
     });
   });
 
   document.addEventListener("click", async (event) => {
+    const botaoPagar = event.target.closest("[data-pagar-parcela]");
+    if (botaoPagar) {
+      const compra = dados.parcelas.find((item) => item.id === botaoPagar.dataset.pagarParcela);
+      if (compra && Number(compra.parcelasPagas || 0) < Number(compra.quantidade || 0)) {
+        const anterior = structuredClone(dados);
+        compra.parcelasPagas = Number(compra.parcelasPagas || 0) + 1;
+        await salvar(null, anterior);
+      }
+      return;
+    }
     const botao = event.target.closest("[data-excluir]");
     if (!botao) return;
     const [tipo, id] = botao.dataset.excluir.split(":");

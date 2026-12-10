@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="titulo">
+  <title id="titulo">Bolso Rico</title>
+  <rect width="512" height="512" rx="112" fill="#0f4c5c"/>
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <!-- dobra superior da carteirinha -->
+    <path d="M158 202 Q160 168 198 166 L328 166 Q356 166 360 194"/>
+    <!-- corpo da carteirinha -->
+    <rect x="150" y="192" width="196" height="154" rx="26"/>
+    <!-- linguetinha / fecho do lado direito -->
+    <rect x="310" y="240" width="80" height="58" rx="29" fill="#0f4c5c"/>
+  </g>
+  <text x="238" y="294" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="700" fill="#ffffff">$</text>
+</svg>

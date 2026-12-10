@@ -1,6 +1,8 @@
-# MoneyTrack
+# Bolso Rico
 
 Sistema de controle financeiro pessoal feito com HTML, CSS, JavaScript e Supabase.
+O ícone do app fica em `assets/icone.svg` e o `manifest.json` permite instalar
+como aplicativo (PWA) no celular, tablet e PC com o nome Bolso Rico.
 
 ## O que tem
 
@@ -27,7 +29,7 @@ A URL e a chave pública (anon) do projeto ficam em `config.js`.
 
 ## Virar administrador
 
-1. Crie sua conta normalmente no MoneyTrack e confirme o e-mail.
+1. Crie sua conta normalmente no Bolso Rico e confirme o e-mail.
 2. No Supabase, abra **Authentication > Users** e copie o `id` do seu usuário.
 3. No **SQL Editor**, execute trocando o id:
 
@@ -37,7 +39,7 @@ values ('COLE-SEU-ID-AQUI')
 on conflict do nothing;
 ```
 
-4. Saia e entre de novo no MoneyTrack. Você cai direto no painel administrativo,
+4. Saia e entre de novo no Bolso Rico. Você cai direto no painel administrativo,
    com o total e a lista de usuários cadastrados.
 
 ## Login com Google e Apple
