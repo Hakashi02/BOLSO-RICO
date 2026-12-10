@@ -282,8 +282,58 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Mês selecionado no início (anteriores e próximos), cada item com sua cor
+  let mesSelecionado = hojeISO().slice(0, 7);
+  const coresItens = ["#14919b", "#e76f51", "#2a9d8f", "#e9c46a", "#7b5ea7", "#ef476f", "#118ab2", "#06d6a0", "#f4845f", "#5e60ce", "#bc4749", "#386641"];
+  function renderizarMesSelecionado() {
+    const lista = $("listaCoresMes");
+    if (!lista) return;
+    const [ano, mes] = mesSelecionado.split("-").map(Number);
+    const nomeMes = new Date(ano, mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    if ($("mesSelecionadoLabel")) $("mesSelecionadoLabel").textContent = nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1);
+    const itens = [];
+    dados.despesas
+      .filter((d) => String(d.vencimento || "").slice(0, 7) === mesSelecionado)
+      .forEach((d) => itens.push({ nome: d.descricao, valor: Number(d.valor || 0), tipo: "Despesa" }));
+    parcelasDoMes(mesSelecionado).forEach((p) => itens.push({ nome: p.titulo, valor: Number(p.valor || 0), tipo: "Parcela" }));
+    lista.innerHTML = "";
+    if (!itens.length) {
+      lista.innerHTML = `<div class="empty-state">Nada neste mês.</div>`;
+    }
+    itens.forEach((item, i) => {
+      const linha = document.createElement("div");
+      linha.className = "finance-item";
+      const nome = document.createElement("span");
+      nome.className = "legend-label";
+      const bolinha = document.createElement("span");
+      bolinha.className = "legend-dot";
+      bolinha.style.background = coresItens[i % coresItens.length];
+      nome.append(bolinha, document.createTextNode(`${item.nome} (${item.tipo.toLowerCase()})`));
+      const valor = document.createElement("strong");
+      valor.textContent = dinheiro(item.valor);
+      linha.append(nome, valor);
+      lista.append(linha);
+    });
+    if ($("totalMesSelecionado")) {
+      $("totalMesSelecionado").textContent = dinheiro(itens.reduce((t, i) => t + i.valor, 0));
+    }
+    if ($("inicioSalario") && document.activeElement !== $("inicioSalario")) {
+      $("inicioSalario").value = dados.salario?.valor || "";
+    }
+    if ($("inicioLimite") && document.activeElement !== $("inicioLimite")) {
+      $("inicioLimite").value = dados.limiteCredito || "";
+    }
+  }
+  function mudarMesSelecionado(delta) {
+    const [ano, mes] = mesSelecionado.split("-").map(Number);
+    const d = new Date(ano, mes - 1 + delta, 1);
+    mesSelecionado = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    renderizarMesSelecionado();
+  }
+
   function renderizar() {
     aplicarPerfil();
+    renderizarMesSelecionado();
     const entradasPeriodo = dados.entradas.filter((item) => noPeriodo(item.data));
     const saidasPeriodo = dados.saidas.filter((item) => noPeriodo(item.data));
     const despesasPagasPeriodo = dados.despesas.filter(
@@ -538,6 +588,22 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   $("periodo")?.addEventListener("change", renderizar);
+  $("mesAnterior")?.addEventListener("click", () => mudarMesSelecionado(-1));
+  $("mesProximo")?.addEventListener("click", () => mudarMesSelecionado(1));
+  $("formInicioValores")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const anterior = structuredClone(dados);
+    const salarioValor = Number($("inicioSalario").value || 0);
+    dados.salario = {
+      valor: salarioValor,
+      diaPagamento: dados.salario?.diaPagamento || 5,
+      primeiroPagamento: dados.salario?.primeiroPagamento || hojeISO(),
+      descricao: dados.salario?.descricao || "Salário mensal",
+    };
+    dados.limiteCredito = Number($("inicioLimite").value || 0);
+    preencherSalario();
+    await salvar("mensagemInicioValores", anterior);
+  });
   $("mesFatura")?.addEventListener("change", renderizar);
   $("calendarioMes")?.addEventListener("change", renderizar);
   $("calendarioFiltro")?.addEventListener("change", renderizar);

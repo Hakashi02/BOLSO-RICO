@@ -258,6 +258,22 @@
           <p>Acompanhe sua situação financeira.</p>
         </div>
 
+        <section class="panel-card">
+          <h3>Meu salário e meu cartão</h3>
+          <form id="formInicioValores" class="finance-form inicio-valores">
+            <div>
+              <label for="inicioSalario">Valor do salário (R$)</label>
+              <input type="number" id="inicioSalario" min="0" step="0.01" placeholder="Ex.: 3500,00">
+            </div>
+            <div>
+              <label for="inicioLimite">Limite do cartão (R$)</label>
+              <input type="number" id="inicioLimite" min="0" step="0.01" placeholder="Ex.: 5000,00">
+            </div>
+            <button type="submit" class="finance-button">Salvar valores</button>
+            <p id="mensagemInicioValores" class="finance-message" role="status"></p>
+          </form>
+        </section>
+
         <div class="panel-card">
 
           <label for="periodo">Período de visualização</label>
@@ -346,6 +362,19 @@
           </div>
         </section>
         </div>
+
+        <section class="panel-card">
+          <div class="mes-nav">
+            <button type="button" id="mesAnterior" aria-label="Mês anterior">‹</button>
+            <h3 id="mesSelecionadoLabel">Este mês</h3>
+            <button type="button" id="mesProximo" aria-label="Próximo mês">›</button>
+          </div>
+          <div class="finance-list" id="listaCoresMes"></div>
+          <div class="finance-item mes-total">
+            <strong>Total do mês</strong>
+            <strong id="totalMesSelecionado">R$ 0,00</strong>
+          </div>
+        </section>
 
         <div class="panel-grid">
 
