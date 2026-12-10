@@ -391,3 +391,27 @@ body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100
 }
 .parcela-preview span { font-weight: 600; color: var(--muted); font-size: 14px; }
 .parcela-preview strong { font-size: 20px; color: var(--bolso); white-space: nowrap; }
+
+/* Compras parceladas em acordeão */
+.compra-card { border: 1px solid var(--line); border-radius: 16px; background: #f7fbfb; margin-bottom: 10px; overflow: hidden; }
+.compra-topo {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 15px; border: 0; background: transparent; color: var(--text); text-align: left;
+}
+.compra-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.compra-info strong { font-size: 16px; overflow-wrap: anywhere; }
+.compra-info small { color: var(--muted); }
+.compra-lado { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.compra-lado strong { color: var(--bolso); white-space: nowrap; }
+.compra-seta { font-size: 24px; color: var(--muted); transition: transform .2s; }
+.compra-topo.aberto .compra-seta { transform: rotate(90deg); }
+.compra-parcelas { border-top: 1px solid var(--line); padding: 8px 15px 13px; background: #fff; }
+.parcela-linha {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.parcela-linha span:first-child { flex: 1 1 150px; }
+.parcela-linha.paga { color: var(--muted); }
+.parcela-status { font-weight: 700; color: var(--amber); }
+.parcela-status.paga { color: var(--green); }
+.compra-excluir { margin-top: 12px; }

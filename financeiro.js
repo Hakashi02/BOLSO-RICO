@@ -178,6 +178,85 @@ document.addEventListener("DOMContentLoaded", () => {
     $("descricaoSalario").value = dados.salario.descricao || "";
   }
 
+  // Lista de compras em acordeão: toca no produto, abre as parcelas; toca de novo, fecha.
+  function renderizarComprasParceladas() {
+    const lista = $("listaParcelas");
+    if (!lista) return;
+    lista.innerHTML = "";
+    if (!dados.parcelas.length) {
+      lista.innerHTML = `<div class="empty-state">Nenhuma compra parcelada cadastrada.</div>`;
+      return;
+    }
+    dados.parcelas.forEach((compra) => {
+      const quantidade = Number(compra.quantidade || 1);
+      const pagas = Math.min(Number(compra.parcelasPagas || 0), quantidade);
+      const valorParcela = Number(compra.valorTotal || 0) / quantidade;
+      const card = document.createElement("div");
+      card.className = "compra-card";
+      const topo = document.createElement("button");
+      topo.type = "button";
+      topo.className = "compra-topo";
+      topo.setAttribute("aria-expanded", "false");
+      const info = document.createElement("span");
+      info.className = "compra-info";
+      const nome = document.createElement("strong");
+      nome.textContent = compra.produto;
+      const detalhe = document.createElement("small");
+      detalhe.textContent = `${quantidade}x de ${dinheiro(valorParcela)} por mês • ${pagas}/${quantidade} pagas`;
+      info.append(nome, detalhe);
+      const lado = document.createElement("span");
+      lado.className = "compra-lado";
+      const total = document.createElement("strong");
+      total.textContent = dinheiro(compra.valorTotal);
+      const seta = document.createElement("span");
+      seta.className = "compra-seta";
+      seta.textContent = "›";
+      lado.append(total, seta);
+      topo.append(info, lado);
+      const corpo = document.createElement("div");
+      corpo.className = "compra-parcelas hidden";
+      for (let i = 0; i < quantidade; i++) {
+        const base = new Date(`${compra.primeiroVencimento}T12:00:00`);
+        const ultimoDia = new Date(base.getFullYear(), base.getMonth() + i + 1, 0).getDate();
+        const vencimento = new Date(base.getFullYear(), base.getMonth() + i, Math.min(base.getDate(), ultimoDia), 12);
+        const linha = document.createElement("div");
+        linha.className = "parcela-linha" + (i < pagas ? " paga" : "");
+        const texto = document.createElement("span");
+        texto.textContent = `Parcela ${i + 1}/${quantidade} • ${vencimento.toLocaleDateString("pt-BR")}`;
+        const valor = document.createElement("strong");
+        valor.textContent = dinheiro(valorParcela);
+        linha.append(texto, valor);
+        if (i < pagas) {
+          const status = document.createElement("span");
+          status.className = "parcela-status paga";
+          status.textContent = "Paga";
+          linha.append(status);
+        } else if (i === pagas) {
+          const botao = document.createElement("button");
+          botao.type = "button";
+          botao.className = "finance-button secondary";
+          botao.dataset.pagarParcela = String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "");
+          botao.textContent = "Marcar como paga";
+          linha.append(botao);
+        } else {
+          const status = document.createElement("span");
+          status.className = "parcela-status";
+          status.textContent = "Pendente";
+          linha.append(status);
+        }
+        corpo.append(linha);
+      }
+      const excluir = document.createElement("button");
+      excluir.type = "button";
+      excluir.className = "finance-button danger compra-excluir";
+      excluir.dataset.excluir = `parcela:${String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+      excluir.textContent = "Excluir compra";
+      corpo.append(excluir);
+      card.append(topo, corpo);
+      lista.append(card);
+    });
+  }
+
   function renderizar() {
     const entradasPeriodo = dados.entradas.filter((item) => noPeriodo(item.data));
     const saidasPeriodo = dados.saidas.filter((item) => noPeriodo(item.data));
@@ -266,16 +345,7 @@ document.addEventListener("DOMContentLoaded", () => {
       soma(parcelasDoMes(mesAtual))
     );
 
-    preencherLista(
-      "listaParcelas",
-      dados.parcelas.map((compra) => ({
-        titulo: compra.produto,
-        detalhe: `${compra.quantidade}x de ${dinheiro(Number(compra.valorTotal) / Number(compra.quantidade))}`,
-        html: itemHTML(compra.produto, "", compra.valorTotal, "parcela", compra.id)
-          .replace(/<\/div>\s*<\/div>$/, `<span class="item-actions"><button type="button" class="finance-button secondary" data-pagar-parcela="${String(compra.id).replace(/[^a-zA-Z0-9_-]/g, "")}">Marcar parcela como paga (${Number(compra.parcelasPagas || 0)}/${compra.quantidade})</button></span></div></div>`),
-      })),
-      "Nenhuma compra parcelada cadastrada."
-    );
+    renderizarComprasParceladas();
 
     const mesFatura = $("mesFatura")?.value || hojeISO().slice(0, 7);
     preencherLista(
@@ -535,6 +605,14 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.addEventListener("click", async (event) => {
+    const topoCompra = event.target.closest(".compra-topo");
+    if (topoCompra) {
+      const corpo = topoCompra.nextElementSibling;
+      const aberto = corpo.classList.toggle("hidden") === false;
+      topoCompra.setAttribute("aria-expanded", String(aberto));
+      topoCompra.classList.toggle("aberto", aberto);
+      return;
+    }
     const botaoPagar = event.target.closest("[data-pagar-parcela]");
     if (botaoPagar) {
       const compra = dados.parcelas.find((item) => item.id === botaoPagar.dataset.pagarParcela);
