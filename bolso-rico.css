@@ -383,3 +383,11 @@ body:has(#appView:not(.hidden)), body:has(#adminView:not(.hidden)) { height: 100
   scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 #appView .dashboard-panel.active::-webkit-scrollbar { display: none; }
+
+.parcela-preview {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 15px; border-radius: 14px;
+  background: var(--surface2); border: 1px solid var(--line);
+}
+.parcela-preview span { font-weight: 600; color: var(--muted); font-size: 14px; }
+.parcela-preview strong { font-size: 20px; color: var(--bolso); white-space: nowrap; }

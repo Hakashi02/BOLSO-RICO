@@ -509,6 +509,17 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Calcula automaticamente o valor da parcela por mês ao preencher
+  function atualizarValorParcela() {
+    const total = Number($("parcelaValorTotal")?.value || 0);
+    const quantidade = Number($("parcelaQuantidade")?.value || 0);
+    const valorMes = quantidade > 0 ? total / quantidade : 0;
+    if ($("parcelaValorMes")) $("parcelaValorMes").textContent = dinheiro(valorMes);
+  }
+  $("parcelaValorTotal")?.addEventListener("input", atualizarValorParcela);
+  $("parcelaQuantidade")?.addEventListener("change", atualizarValorParcela);
+  atualizarValorParcela();
+
   ligarFormulario("formParcela", "mensagemParcela", () => {
     dados.parcelas.push({
       id: novoId(),
