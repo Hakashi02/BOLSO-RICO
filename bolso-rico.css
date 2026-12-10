@@ -23,7 +23,9 @@
   --shadow: 0 8px 30px rgba(15, 76, 92, .10);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+/* touch-action: manipulation evita o zoom ao tocar duas vezes rápido
+   (ex.: voltar um ano nas setinhas), mantendo rolagem e pinça. */
+* { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   min-height: 100dvh;
