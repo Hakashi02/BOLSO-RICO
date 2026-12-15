@@ -43,11 +43,44 @@
     m.textContent = "";
     m.className = "msg";
   }
+  let telaAuthAtual = "auth";
   function showView(name) {
+    telaAuthAtual = name;
     Object.entries(views).forEach(([key, el]) =>
       el.classList.toggle("hidden", key !== name)
     );
+    aplicarDesabilitados();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  /* Campos de tela escondida ficam desabilitados: assim o
+     preenchimento automático do celular não clona nome, e-mail
+     nem senha de uma tela para a outra. */
+  function aplicarDesabilitados() {
+    const criar = criandoConta();
+    const mapa = {
+      emailEntrar: telaAuthAtual !== "auth" || criar,
+      senhaEntrar: telaAuthAtual !== "auth" || criar,
+      nome: telaAuthAtual !== "auth" || !criar,
+      emailCriar: telaAuthAtual !== "auth" || !criar,
+      senhaCriar: telaAuthAtual !== "auth" || !criar,
+      emailRecuperacao: telaAuthAtual !== "forgot",
+      novaSenha: telaAuthAtual !== "reset",
+      confirmarSenha: telaAuthAtual !== "reset",
+    };
+    Object.entries(mapa).forEach(([id, desabilitado]) => {
+      const el = $(id);
+      if (el) el.disabled = desabilitado;
+    });
+  }
+  /* Ao trocar de tela/aba, todos os campos de acesso são limpos:
+     nada digitado numa tela aparece na outra. */
+  function limparCamposAcesso() {
+    ["nome", "emailEntrar", "senhaEntrar", "emailCriar", "senhaCriar",
+     "emailRecuperacao", "novaSenha", "confirmarSenha"].forEach((id) => {
+      const el = $(id);
+      if (el) el.value = "";
+    });
+    ["senhaEntrar", "senhaCriar", "novaSenha", "confirmarSenha"].forEach(hidePassword);
   }
   function hidePassword(inputId) {
     const input = $(inputId);
@@ -89,16 +122,14 @@
     criarBox.classList.toggle("hidden", !criar);
     forgot.classList.toggle("hidden", criar);
     submit.textContent = criar ? "Criar conta" : "Entrar";
-    // Ao trocar de aba, as duas senhas voltam a ficar escondidas.
-    hidePassword("senhaEntrar");
-    hidePassword("senhaCriar");
+    // Ao trocar de aba, limpa nome, e-mails e senhas das duas abas
+    // (senhas voltam escondidas) para nada ser clonado entre elas.
+    limparCamposAcesso();
+    aplicarDesabilitados();
     clearMsg("authMsg");
   }
   function limparSenhas() {
-    $("senhaEntrar").value = "";
-    $("senhaCriar").value = "";
-    hidePassword("senhaEntrar");
-    hidePassword("senhaCriar");
+    limparCamposAcesso();
   }
   tabEntrar.onclick = () => mode(false);
   tabCriar.onclick = () => mode(true);
@@ -206,12 +237,16 @@
   /* Esqueci minha senha: envia o link de verdade pelo Supabase */
   forgot.onclick = (ev) => {
     ev.preventDefault();
-    $("emailRecuperacao").value = normEmail($("emailEntrar").value);
+    // Não copia o e-mail da aba Entrar: a recuperação abre em branco.
+    limparCamposAcesso();
     clearMsg("forgotMsg");
+    clearMsg("authMsg");
     showView("forgot");
   };
   $("backForgot").onclick = (ev) => {
     ev.preventDefault();
+    limparCamposAcesso();
+    clearMsg("forgotMsg");
     showView("auth");
     mode(false);
   };
@@ -250,6 +285,9 @@
   /* Criar nova senha: abre quando a pessoa chega pelo link do e-mail */
   $("backReset").onclick = (ev) => {
     ev.preventDefault();
+    limparCamposAcesso();
+    clearMsg("resetMsg");
+    clearMsg("forgotMsg");
     showView("forgot");
   };
   async function handleReset(ev) {
@@ -392,6 +430,7 @@
   supabase.auth.onAuthStateChange((evento, session) => {
     setTimeout(() => {
       if (evento === "PASSWORD_RECOVERY") {
+        limparCamposAcesso();
         mostrarTela("login");
         showView("reset");
         return;
@@ -404,6 +443,7 @@
     mode(false);
     // Chegou pelo link de recuperação: fica na tela de criar nova senha
     if (/type=recovery/.test(window.location.hash)) {
+      limparCamposAcesso();
       mostrarTela("login");
       showView("reset");
       return;
