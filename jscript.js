@@ -24,7 +24,8 @@
 
   const tabEntrar = $("tabEntrar");
   const tabCriar = $("tabCriar");
-  const nomeBox = $("nomeBox");
+  const entrarBox = $("entrarBox");
+  const criarBox = $("criarBox");
   const submit = $("submit");
   const forgot = $("forgot");
   const views = { auth: $("authView"), forgot: $("forgotView"), reset: $("resetView") };
@@ -82,11 +83,22 @@
   function mode(criar) {
     tabEntrar.classList.toggle("active", !criar);
     tabCriar.classList.toggle("active", criar);
-    nomeBox.classList.toggle("hidden", !criar);
+    // Cada aba tem seus próprios campos: o que foi digitado em Entrar
+    // não aparece em Criar conta, e vice-versa.
+    entrarBox.classList.toggle("hidden", criar);
+    criarBox.classList.toggle("hidden", !criar);
     forgot.classList.toggle("hidden", criar);
     submit.textContent = criar ? "Criar conta" : "Entrar";
-    $("senha").autocomplete = criar ? "new-password" : "current-password";
+    // Ao trocar de aba, as duas senhas voltam a ficar escondidas.
+    hidePassword("senhaEntrar");
+    hidePassword("senhaCriar");
     clearMsg("authMsg");
+  }
+  function limparSenhas() {
+    $("senhaEntrar").value = "";
+    $("senhaCriar").value = "";
+    hidePassword("senhaEntrar");
+    hidePassword("senhaCriar");
   }
   tabEntrar.onclick = () => mode(false);
   tabCriar.onclick = () => mode(true);
@@ -113,8 +125,9 @@
   async function handleAuth(ev) {
     if (ev) ev.preventDefault();
     if (submit.disabled) return false;
-    const emailInput = $("email");
-    const senhaInput = $("senha");
+    const criar = criandoConta();
+    const emailInput = $(criar ? "emailCriar" : "emailEntrar");
+    const senhaInput = $(criar ? "senhaCriar" : "senhaEntrar");
     const email = normEmail(emailInput.value);
     const senha = (senhaInput.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "");
     emailInput.value = email;
@@ -128,7 +141,6 @@
       senhaInput.focus();
       return false;
     }
-    const criar = criandoConta();
     const nome = $("nome").value.trim();
     if (criar && !nome) {
       showMsg("authMsg", "Coloque seu nome para criar a conta.", false);
@@ -149,13 +161,13 @@
         if (data.session) {
           await verificarSessao(data.session);
         } else {
+          limparSenhas();
+          mode(false);
           showMsg(
             "authMsg",
             "Conta criada! Verifique seu e-mail e toque no link de confirmação para entrar.",
             true
           );
-          mode(false);
-          $("email").value = email;
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -194,7 +206,7 @@
   /* Esqueci minha senha: envia o link de verdade pelo Supabase */
   forgot.onclick = (ev) => {
     ev.preventDefault();
-    $("emailRecuperacao").value = normEmail($("email").value);
+    $("emailRecuperacao").value = normEmail($("emailEntrar").value);
     clearMsg("forgotMsg");
     showView("forgot");
   };
@@ -282,8 +294,7 @@
     await supabase.auth.signOut();
     showView("auth");
     mode(false);
-    $("senha").value = "";
-    hidePassword("senha");
+    limparSenhas();
   };
 
   /* Telas: login, administração e app */
@@ -367,8 +378,7 @@
     }
     usuarioLogado = null;
     if (window.BolsoPainel) window.BolsoPainel.limparDados();
-    $("senha").value = "";
-    hidePassword("senha");
+    limparSenhas();
     showView("auth");
     mode(false);
     mostrarTela("login");
