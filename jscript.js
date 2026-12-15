@@ -200,8 +200,10 @@
       return "Confirme seu e-mail para entrar. Veja o link que enviamos para você.";
     if (/password should be|weak password/i.test(texto))
       return "A senha precisa ter pelo menos 8 caracteres.";
-    if (/rate limit|too many/i.test(texto))
+    if (/rate limit|too many|for security purposes/i.test(texto))
       return "Muitas tentativas seguidas. Espere um pouco e tente de novo.";
+    if (/error sending.*email|email address not authorized|smtp/i.test(texto))
+      return "O envio de e-mail ainda não está liberado no servidor. Avise o responsável pelo app para liberar o envio de e-mails.";
     if (/provider is not enabled|unsupported provider/i.test(texto))
       return "Esse jeito de entrar ainda não está liberado. Use e-mail e senha ou o Google.";
     return "Não foi possível concluir. Confira os dados e tente de novo.";
@@ -309,6 +311,7 @@
   };
   async function handleForgot(ev) {
     if (ev) ev.preventDefault();
+    if ($("btnForgot").disabled) return false;
     const input = $("emailRecuperacao");
     const email = normEmail(input.value);
     input.value = email;
