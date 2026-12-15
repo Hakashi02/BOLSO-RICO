@@ -44,6 +44,47 @@
     m.className = "msg";
   }
   let telaAuthAtual = "auth";
+
+  /* "Manter meu e-mail": guarda só o e-mail da aba Entrar neste
+     aparelho. A senha nunca é guardada. */
+  const CHAVE_EMAIL_LEMBRADO = "bolsoRicoEmailLembrado";
+  function emailValido(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+  function emailLembrado() {
+    try {
+      const email = normEmail(window.localStorage.getItem(CHAVE_EMAIL_LEMBRADO));
+      return emailValido(email) ? email : "";
+    } catch (erro) {
+      return "";
+    }
+  }
+  function apagarEmailLembrado() {
+    try { window.localStorage.removeItem(CHAVE_EMAIL_LEMBRADO); } catch (erro) {}
+  }
+  function sincronizarEmailLembrado() {
+    const caixa = $("manterEmail");
+    if (!caixa || !caixa.checked) {
+      apagarEmailLembrado();
+      return;
+    }
+    const email = normEmail($("emailEntrar").value);
+    if (!emailValido(email)) {
+      apagarEmailLembrado();
+      return;
+    }
+    try { window.localStorage.setItem(CHAVE_EMAIL_LEMBRADO, email); } catch (erro) {}
+  }
+  function restaurarEmailLembrado() {
+    const caixa = $("manterEmail");
+    const campo = $("emailEntrar");
+    if (!caixa || !campo) return;
+    const email = emailLembrado();
+    caixa.checked = !!email;
+    // Só a aba Entrar recebe o e-mail guardado: nada é copiado
+    // para Criar conta nem para Recuperar senha.
+    if (email && telaAuthAtual === "auth" && !criandoConta()) campo.value = email;
+  }
   function showView(name) {
     telaAuthAtual = name;
     Object.entries(views).forEach(([key, el]) =>
@@ -60,6 +101,7 @@
     const mapa = {
       emailEntrar: telaAuthAtual !== "auth" || criar,
       senhaEntrar: telaAuthAtual !== "auth" || criar,
+      manterEmail: telaAuthAtual !== "auth" || criar,
       nome: telaAuthAtual !== "auth" || !criar,
       emailCriar: telaAuthAtual !== "auth" || !criar,
       senhaCriar: telaAuthAtual !== "auth" || !criar,
@@ -73,14 +115,21 @@
     });
   }
   /* Ao trocar de tela/aba, todos os campos de acesso são limpos:
-     nada digitado numa tela aparece na outra. */
-  function limparCamposAcesso() {
+     nada digitado numa tela aparece na outra. A única exceção é o
+     e-mail guardado pela caixinha "Manter meu e-mail", que volta
+     só para a aba Entrar (a senha sempre fica em branco). */
+  function limparCamposAcesso(restaurarLembrado) {
     ["nome", "emailEntrar", "senhaEntrar", "emailCriar", "senhaCriar",
      "emailRecuperacao", "novaSenha", "confirmarSenha"].forEach((id) => {
       const el = $(id);
       if (el) el.value = "";
     });
     ["senhaEntrar", "senhaCriar", "novaSenha", "confirmarSenha"].forEach(hidePassword);
+    if (restaurarLembrado !== false) restaurarEmailLembrado();
+    else {
+      const caixa = $("manterEmail");
+      if (caixa) caixa.checked = !!emailLembrado();
+    }
   }
   function hidePassword(inputId) {
     const input = $(inputId);
@@ -134,6 +183,13 @@
   tabEntrar.onclick = () => mode(false);
   tabCriar.onclick = () => mode(true);
 
+  /* Marcar guarda o e-mail digitado; desmarcar apaga o guardado.
+     Enquanto marcada, trocar o e-mail atualiza o que fica guardado. */
+  $("manterEmail").addEventListener("change", sincronizarEmailLembrado);
+  $("emailEntrar").addEventListener("input", () => {
+    if ($("manterEmail").checked) sincronizarEmailLembrado();
+  });
+
   function traduzErro(erro) {
     const texto = String((erro && erro.message) || "");
     if (/invalid login credentials/i.test(texto))
@@ -162,7 +218,7 @@
     const email = normEmail(emailInput.value);
     const senha = (senhaInput.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "");
     emailInput.value = email;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!emailValido(email)) {
       showMsg("authMsg", "Coloque um e-mail válido para continuar.", false);
       emailInput.focus();
       return false;
@@ -206,6 +262,7 @@
           password: senha,
         });
         if (error) throw error;
+        sincronizarEmailLembrado();
         await verificarSessao(data.session);
       }
     } catch (erro) {
@@ -238,14 +295,14 @@
   forgot.onclick = (ev) => {
     ev.preventDefault();
     // Não copia o e-mail da aba Entrar: a recuperação abre em branco.
-    limparCamposAcesso();
+    limparCamposAcesso(false);
     clearMsg("forgotMsg");
     clearMsg("authMsg");
     showView("forgot");
   };
   $("backForgot").onclick = (ev) => {
     ev.preventDefault();
-    limparCamposAcesso();
+    limparCamposAcesso(false);
     clearMsg("forgotMsg");
     showView("auth");
     mode(false);
@@ -255,7 +312,7 @@
     const input = $("emailRecuperacao");
     const email = normEmail(input.value);
     input.value = email;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!emailValido(email)) {
       showMsg("forgotMsg", "Coloque um e-mail válido para receber o link de recuperação.", false);
       input.focus();
       return false;
@@ -285,7 +342,7 @@
   /* Criar nova senha: abre quando a pessoa chega pelo link do e-mail */
   $("backReset").onclick = (ev) => {
     ev.preventDefault();
-    limparCamposAcesso();
+    limparCamposAcesso(false);
     clearMsg("resetMsg");
     clearMsg("forgotMsg");
     showView("forgot");
@@ -430,7 +487,7 @@
   supabase.auth.onAuthStateChange((evento, session) => {
     setTimeout(() => {
       if (evento === "PASSWORD_RECOVERY") {
-        limparCamposAcesso();
+        limparCamposAcesso(false);
         mostrarTela("login");
         showView("reset");
         return;
@@ -443,7 +500,7 @@
     mode(false);
     // Chegou pelo link de recuperação: fica na tela de criar nova senha
     if (/type=recovery/.test(window.location.hash)) {
-      limparCamposAcesso();
+      limparCamposAcesso(false);
       mostrarTela("login");
       showView("reset");
       return;
