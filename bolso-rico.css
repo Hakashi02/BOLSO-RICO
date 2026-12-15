@@ -188,10 +188,12 @@ input:focus,select:focus{border-color:#B9BBBE}
 #telaLogin .eyeBtn.showing .iconOn{display:none}
 #telaLogin .eyeBtn.showing .iconOff{display:block}
 #telaLogin .forgot{display:block;text-align:right;margin:12px 2px 0;color:#E8E8EA;font-weight:700;font-size:14px;text-decoration:none}
-#telaLogin .entrarOpcoes{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:14px}
-#telaLogin .entrarOpcoes .forgot{margin:0;text-align:right;flex:none}
-#telaLogin label.lembrarEmail{display:flex;align-items:center;gap:9px;margin:0;color:#D9D9DB;font-size:14px;font-weight:700;cursor:pointer;min-height:44px}
-#telaLogin .lembrarEmail input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:#E8E8EA;cursor:pointer}
+#telaLogin .entrarOpcoes{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}
+@media(max-width:420px){#telaLogin .card{padding:20px 18px}}
+#telaLogin .entrarOpcoes .forgot{margin:0;text-align:right;flex:none;white-space:nowrap;font-size:13px}
+#telaLogin label.lembrarEmail{display:flex;align-items:center;gap:8px;margin:0;color:#D9D9DB;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;flex:none}
+#telaLogin label.lembrarEmail span{white-space:nowrap}
+#telaLogin .lembrarEmail input{-webkit-appearance:checkbox;appearance:auto;width:20px;height:20px;min-width:20px;min-height:0;flex:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;accent-color:#E8E8EA;cursor:pointer}
 #telaLogin .primary{width:100%;border:0;margin-top:20px;padding:16px;border-radius:14px;background:#E8E8EA;color:#1E2023;font-size:16px;font-weight:900;box-shadow:0 10px 20px #0007}
 #telaLogin .divider{display:flex;align-items:center;gap:12px;color:#B9BBBE;font-size:13px;margin:20px 0 14px}
 #telaLogin .divider:before,#telaLogin .divider:after{content:"";flex:1;height:1px;background:#47484C}
