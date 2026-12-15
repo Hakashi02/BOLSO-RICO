@@ -1,1251 +1,187 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f4c5c">
-  <meta name="description" content="Bolso Rico — organize sua vida financeira com inteligência.">
-
-  <title>Bolso Rico</title>
-  <link rel="icon" type="image/svg+xml" href="assets/icone.svg">
-  <link rel="apple-touch-icon" href="assets/icone.svg">
-  <link rel="manifest" href="manifest.json">
-
-  <link rel="stylesheet" href="bolso-rico.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1E2023">
+<meta name="description" content="Bolso Rico — organize sua vida financeira com inteligência.">
+<title>Bolso Rico</title>
+<link rel="icon" type="image/svg+xml" href="assets/icone.svg">
+<link rel="apple-touch-icon" href="assets/icone.svg">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="bolso-rico.css">
 </head>
-
 <body>
+<div id="telaLogin">
+<main class="wrap">
+<section class="logo"><div class="wallet" aria-hidden="true"></div><h1>Bolso Rico</h1><p class="sub">Boas-vindas</p></section>
+<section class="card" id="authView">
+<div class="tabs"><button id="tabEntrar" class="active" type="button">Entrar</button><button id="tabCriar" type="button">Criar conta</button></div>
+<form id="form" novalidate>
+<div id="nomeBox" class="hidden"><label for="nome">Nome</label><input id="nome" placeholder="Ex.: nome" autocomplete="name"></div>
+<label for="email">E-mail</label><input id="email" type="email" inputmode="email" placeholder="seu@email.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+<label for="senha">Senha</label><div class="passWrap"><input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="eyeBtn" type="button" data-eye="senha" data-label="senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.7M6.6 6.9C3.6 8.8 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/></svg></button></div>
+<a class="forgot" id="forgot" href="#">Esqueci minha senha</a>
+<div class="msg" id="authMsg" role="status" aria-live="polite"></div>
+<button class="primary" id="submit" type="button">Entrar</button>
+</form>
+<div class="divider">ou continue com</div>
+<div class="social"><button type="button" id="btnGoogle">G&nbsp; Google</button><button type="button" id="btnApple">Apple</button></div>
+</section>
 
-  <!-- Tela de entrada do Bolso Rico (some sozinha, não trava o login) -->
-  <div class="splash-bolso-rico" aria-hidden="true">
-    <img src="assets/icone.svg" alt="">
-    <strong>Bolso Rico</strong>
-    <span>Seja bem-vindo</span>
+<section class="card hidden" id="forgotView">
+<a class="back" href="#" id="backForgot">← Voltar para entrar</a>
+<h2 class="viewTitle">Recuperar senha</h2>
+<p class="viewText">Coloque o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
+<form id="forgotForm" novalidate>
+<label for="emailRecuperacao">E-mail</label>
+<input id="emailRecuperacao" name="emailRecuperacao" type="email" inputmode="email" placeholder="seu@email.com" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
+<div class="msg" id="forgotMsg" role="status" aria-live="polite"></div>
+<button class="primary" type="button" id="btnForgot">Enviar e-mail de recuperação</button>
+</form>
+</section>
+
+<section class="card hidden" id="resetView">
+<a class="back" href="#" id="backReset">← Voltar</a>
+<h2 class="viewTitle">Criar nova senha</h2>
+<p class="viewText">Digite a nova senha e confirme. Ela precisa ter pelo menos 8 caracteres.</p>
+<form id="resetForm" novalidate>
+<label for="novaSenha">Nova senha</label>
+<div class="passWrap"><input id="novaSenha" name="novaSenha" type="password" placeholder="Nova senha" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="eyeBtn" type="button" data-eye="novaSenha" data-label="nova senha" aria-label="Mostrar nova senha" aria-pressed="false" title="Mostrar nova senha"><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.7M6.6 6.9C3.6 8.8 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/></svg></button></div>
+<label for="confirmarSenha">Confirmar nova senha</label>
+<div class="passWrap"><input id="confirmarSenha" name="confirmarSenha" type="password" placeholder="Repita a nova senha" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="eyeBtn" type="button" data-eye="confirmarSenha" data-label="confirmação da nova senha" aria-label="Mostrar confirmação da nova senha" aria-pressed="false" title="Mostrar confirmação da nova senha"><svg class="iconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="iconOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.7M6.6 6.9C3.6 8.8 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/></svg></button></div>
+<div class="msg" id="resetMsg" role="status" aria-live="polite"></div>
+<button class="primary" type="button" id="btnReset">Salvar nova senha</button>
+<button class="secondary hidden" type="button" id="goLogin">Voltar para entrar</button>
+</form>
+</section>
+</main>
+</div>
+
+<div id="telaAdmin" class="hide">
+<main class="adminWrap">
+<section class="logo"><div class="wallet" aria-hidden="true"></div><h1>Bolso Rico</h1><p class="sub">Administração</p></section>
+<section class="card">
+<h2>Usuários cadastrados</h2>
+<p class="sub"><b id="adminTotal">0</b> cadastro(s) no Bolso Rico.</p>
+<div id="adminLista"></div>
+<button type="button" class="primary" id="adminAbrirPainel" style="margin-top:16px">Abrir meu painel</button>
+<button type="button" class="sairBtn" id="adminSair">Sair</button>
+</section>
+</main>
+</div>
+
+<div id="telaApp" class="hide">
+<header style="display:flex;align-items:center;gap:12px">
+  <div class="avatar" id="avatarTopo" style="width:46px;height:46px;font-size:20px">B</div>
+  <div><h1>Bolso Rico</h1><p class="sub" style="margin:0" id="olaNome">Organize sua vida financeira</p></div>
+</header>
+
+<main id="inicio">
+  <div class="card"><div class="form">
+    <div><label for="salario">Salário</label><input id="salario" class="money" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
+    <div><label for="limite">Limite do cartão</label><input id="limite" class="money" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
+    <div class="full"><button type="button" class="primary" id="btnSalvarBase">Salvar salário e limite</button></div>
+  </div></div>
+
+  <div class="grid">
+    <div class="card"><div class="label">Salário</div><div class="value" id="vSalario"></div></div>
+    <div class="card"><div class="label">Despesas do mês</div><div class="value" id="vDespesas"></div></div>
+    <div class="card"><div class="label">Saldo restante</div><div class="value green" id="vSaldo"></div></div>
   </div>
 
+  <div class="card"><h2>Resumo do dinheiro</h2><p class="sub">Cada despesa tem uma cor. Verde é o saldo que sobrou.</p>
+    <div class="donutwrap"><div class="donut" id="donutSalario"><div><span>Saldo restante<b id="centroSalario"></b></span></div></div>
+    <div class="legend" id="legSalario"></div></div></div>
 
-  <!-- =====================================
-       LOGIN E CADASTRO
-  ====================================== -->
+  <div class="card"><h2>Visualização do limite de crédito</h2><p class="sub" id="subCredito"></p>
+    <div class="donutwrap"><div class="donut" id="donutCredito"><div><span>Crédito disponível<b id="centroCredito"></b></span></div></div>
+    <div class="legend" id="legCredito"></div></div></div>
+  <div class="card fullCard"><h2>Previsão do mês</h2><p class="sub">Quanto você gastou e quanto ainda vai gastar neste mês.</p>
+  <div id="listaPrevisao"></div></div>
+  <div class="card fullCard"><h2>Próximas parcelas a vencer</h2><p class="sub">Na ordem em que você colocou as compras, uma parcela de cada.</p>
+  <div id="listaProximas"></div></div>
+</main>
 
-  <main id="authView" class="auth-shell">
+<section id="parcelas" class="hide">
+  <div class="card"><h2>Meus parcelamentos</h2>
+  <p class="sub">Cada compra compromete o valor total no limite. Aparece só uma parcela de cada vez: pagou, ela fica marcada como paga na tela. O botão Adiantar traz a próxima parcela para pagar antes do vencimento.</p>
+  <div class="form">
+    <div class="full"><label for="nomeCompra">Nome da compra</label><input id="nomeCompra" autocomplete="off" placeholder="Ex.: Notebook"></div>
+    <div><label for="valorCompra">Valor total</label><input id="valorCompra" class="money" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
+    <div><label for="qtd">Quantidade de parcelas</label><select id="qtd"></select></div>
+    <div><label for="cada">Valor de cada parcela</label><input id="cada" readonly placeholder="Automático"></div>
+    <div><label for="jaPagas">Parcelas já pagas</label><select id="jaPagas"></select></div>
+    <div class="full"><label>Data da primeira parcela</label><input id="dataPrimeira" type="hidden"><div class="calWrap" id="calWrap"><button type="button" class="calField" id="calCampo" aria-haspopup="dialog" aria-expanded="false" aria-controls="calendario"><span id="calCampoTxt"></span><span class="calIco" aria-hidden="true">&#128197; &#9662;</span></button><div class="cal hide" id="calendario" role="dialog" aria-label="Escolher data da primeira parcela"><div class="calHead"><button type="button" class="calNav" id="calPrev" aria-label="Mês anterior">&#8249;</button><b id="calTitulo"></b><button type="button" class="calNav" id="calNext" aria-label="Próximo mês">&#8250;</button></div><div class="calGrid" id="calDias"></div><div class="calSel">Data escolhida: <b id="calEscolhida"></b></div></div></div></div>
+    <div class="full" id="previa"></div>
+    <div class="full"><button type="button" class="primary" id="btnAddCompra">Adicionar parcelamento</button></div>
+  </div></div>
+  <div id="listaCompras"></div>
+</section>
 
-    <section class="auth-card">
+<section id="despesas" class="hide">
+  <div class="card"><h2>Minhas despesas</h2><p class="sub">Despesas do mês descontam do salário.</p>
+  <div class="form">
+    <div class="full"><label for="nomeDespesa">Nome da despesa</label><input id="nomeDespesa" autocomplete="off" placeholder="Ex.: Internet"></div>
+    <div class="full"><label for="valorDespesa">Valor</label><input id="valorDespesa" class="money" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
+    <div class="full"><button type="button" class="primary" id="btnAddDespesa">Adicionar despesa</button></div>
+  </div></div>
+  <div id="listaDespesas"></div>
+</section>
 
-      <div class="brand-mark"><img src="assets/icone.svg" alt="Bolso Rico"></div>
-
-      <h1>Bolso Rico</h1>
-
-      <p class="auth-description">
-        Organize sua vida financeira com inteligência.
-      </p>
-
-      <div class="auth-tabs">
-        <button type="button" id="tabLogin" class="auth-tab active">
-          Entrar
-        </button>
-
-        <button type="button" id="tabCadastro" class="auth-tab">
-          Criar conta
-        </button>
+<section id="perfil" class="hide">
+  <div class="card profile">
+    <div class="perfilHero">
+      <h2>Perfil</h2>
+      <div class="photoWrap">
+        <div class="photo" id="fotoPerfil">B</div>
+        <button type="button" class="pencil" id="btnFoto" aria-label="Trocar foto">✎</button>
+        <input type="file" id="inputFoto" accept="image/*" class="hide">
       </div>
-
-      <form id="authForm">
-
-        <div id="nomeWrap" class="field hidden">
-          <label for="nomeConta">Nome completo</label>
-          <input
-            type="text"
-            id="nomeConta"
-            placeholder="Digite seu nome"
-            autocomplete="name"
-          >
-        </div>
-
-        <div class="field">
-          <label for="email">E-mail</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="seu@email.com"
-            autocomplete="email"
-            required
-          >
-        </div>
-
-        <div class="field">
-          <label for="senha">Senha</label>
-          <input
-            type="password"
-            id="senha"
-            placeholder="Digite sua senha"
-            minlength="8"
-            required
-          >
-        </div>
-
-        <div id="confirmarSenhaWrap" class="field hidden">
-          <label for="confirmarSenha">Confirmar senha</label>
-          <input
-            type="password"
-            id="confirmarSenha"
-            placeholder="Digite a senha novamente"
-            minlength="8"
-          >
-        </div>
-
-        <button type="submit" id="authSubmit" class="primary">
-          Entrar na minha conta
-        </button>
-
-        <p id="authMessage" class="message" role="status"></p>
-        <button type="button" id="esqueciSenha" class="forgot-link">Esqueci minha senha</button>
-
-      </form>
-
-      <div class="login-divider">
-        <span>OU CONTINUE COM</span>
-      </div>
-
-      <button type="button" id="googleLogin" class="social-btn">
-        <img
-          src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
-          alt="" onerror="this.remove()"
-        >
-        Continuar com Google
-      </button>
-
-      <button type="button" id="appleLogin" class="social-btn">
-        <img
-          src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/apple.svg"
-          alt="" onerror="this.remove()"
-        >
-        Continuar com Apple
-      </button>
-
-      <p class="auth-footer">
-        <span id="authFooterText">
-          Ainda não tem uma conta?
-        </span>
-
-        <button type="button" id="footerToggle">
-          Criar conta
-        </button>
-      </p>
-
-    </section>
-  </main>
-
-
-  <!-- =====================================
-       PAINEL FINANCEIRO DO USUÁRIO
-  ====================================== -->
-
-  <main id="appView" class="hidden">
-
-    <div class="dashboard">
-
-      <!-- CABEÇALHO -->
-
-      <header class="dashboard-header">
-
-        <div class="dashboard-brand">
-          <div class="brand-mark"><img src="assets/icone.svg" alt="Bolso Rico"></div>
-
-          <div>
-            <h1>Bolso <span>Rico</span></h1>
-            <p class="dashboard-subtitle">
-              Seu controle financeiro em um só lugar.
-            </p>
-          </div>
-        </div>
-
-        <div class="dashboard-user">
-
-          <div class="user-avatar" id="userAvatar">U</div>
-
-          <div class="user-info">
-            <strong id="userLabel">Minha conta</strong>
-            <small>Conta pessoal</small>
-          </div>
-
-
-        </div>
-
-      </header>
-
-
-      <!-- NAVEGAÇÃO PRINCIPAL -->
-
-      <nav class="dashboard-nav" aria-label="Menu financeiro">
-
-        <button type="button" class="active" data-tab="painelVisaoGeral">
-          Visão geral
-        </button>
-
-        <button type="button" id="abaSalario" data-tab="painelSalario">
-          Salário
-        </button>
-
-        <button type="button" id="abaEntradas" data-tab="painelEntradas">
-          Entradas
-        </button>
-
-        <button type="button" id="abaSaidas" data-tab="painelSaidas">
-          Saídas
-        </button>
-
-        <button type="button" id="abaDespesas" data-tab="painelDespesas">
-          Despesas
-        </button>
-
-        <button type="button" id="abaParcelas" data-tab="painelParcelas">
-          Parcelas
-        </button>
-
-        <button type="button" id="abaCalendario" data-tab="painelCalendario">
-          Calendário
-        </button>
-
-        <button type="button" id="abaHistorico" data-tab="painelHistorico">
-          Histórico
-        </button>
-
-        <button type="button" id="abaPrevisao" data-tab="painelPrevisao">
-          Previsão
-        </button>
-
-        <button type="button" id="abaPerfil" data-tab="painelPerfil">
-          Perfil
-        </button>
-
-      </nav>
-
-      <!-- ABAS INFERIORES (tipo app de banco) -->
-      <nav class="bottom-nav" aria-label="Abas principais">
-        <button type="button" class="active" data-tab="painelVisaoGeral">
-          <span class="bottom-nav-icone" aria-hidden="true">⌂</span>
-          Início
-        </button>
-        <button type="button" data-tab="painelDespesas">
-          <span class="bottom-nav-icone" aria-hidden="true">▤</span>
-          Despesas
-        </button>
-        <button type="button" data-tab="painelParcelas">
-          <span class="bottom-nav-icone" aria-hidden="true">▦</span>
-          Parcelas
-        </button>
-        <button type="button" data-tab="painelPerfil">
-          <span class="bottom-nav-icone perfil-nav-foto" id="perfilNavFoto" aria-hidden="true">◉</span>
-          Perfil
-        </button>
-      </nav>
-
-
-      <!-- =================================
-           VISÃO GERAL
-      ================================== -->
-
-      <section id="painelVisaoGeral" class="dashboard-panel active">
-
-        <div class="section-heading">
-          <h2>Visão geral</h2>
-          <p>Acompanhe sua situação financeira.</p>
-        </div>
-
-
-        <div class="panel-card">
-
-          <label for="periodo">Período de visualização</label>
-
-          <select id="periodo">
-            <option value="dia">Hoje</option>
-            <option value="mes" selected>Este mês</option>
-            <option value="ano">Este ano</option>
-          </select>
-
-        </div>
-
-        <div class="summary-grid">
-
-          <div class="summary-card">
-            <span class="card-label">Saldo disponível</span>
-            <strong class="card-value value-blue" id="saldoRestante">
-              R$ 0,00
-            </strong>
-            <small class="card-description">
-              Saldo calculado da sua conta
-            </small>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Total de entradas</span>
-            <strong class="card-value value-positive" id="totalEntradas">
-              R$ 0,00
-            </strong>
-            <small class="card-description">
-              Dinheiro recebido
-            </small>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Total de saídas</span>
-            <strong class="card-value value-negative" id="totalSaidas">
-              R$ 0,00
-            </strong>
-            <small class="card-description">
-              Dinheiro gasto
-            </small>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Salário mensal</span>
-            <strong class="card-value" id="valorSalario">
-              R$ 0,00
-            </strong>
-            <small class="card-description">
-              Salário cadastrado
-            </small>
-          </div>
-
-        </div>
-
-        <div class="donuts-grid">
-        <section class="panel-card">
-          <h3>Visualização do Limite de Crédito</h3>
-          <form id="formInicioLimite" class="finance-form">
-            <div>
-              <label for="inicioLimite">Adicionar crédito (limite do cartão R$)</label>
-              <input type="number" id="inicioLimite" min="0" step="0.01" placeholder="Ex.: 10000,00">
-            </div>
-            <button type="submit" class="finance-button">Salvar limite</button>
-            <p id="mensagemInicioLimite" class="finance-message" role="status"></p>
-          </form>
-          <div id="graficoCreditoNovo" class="donut-chart" role="img" aria-label="Gráfico de crédito disponível, utilizado e parcelas pagas">
-            <div class="donut-center"><small>Limite Total</small><strong id="creditoDisponivelNovo">R$ 0,00</strong></div>
-          </div>
-          <div class="finance-list" id="listaLegendaCredito"></div>
-        </section>
-
-        <section class="panel-card">
-          <h3>Saldo do Salário</h3>
-          <form id="formInicioSalario" class="finance-form">
-            <div>
-              <label for="inicioSalario">Adicionar salário (R$)</label>
-              <input type="number" id="inicioSalario" min="0" step="0.01" placeholder="Ex.: 1500,00">
-            </div>
-            <button type="submit" class="finance-button">Salvar salário</button>
-            <p id="mensagemInicioSalario" class="finance-message" role="status"></p>
-          </form>
-          <div id="graficoRendimentosNovo" class="donut-chart" role="img" aria-label="Gráfico de rendimentos, gastos e saldo do mês">
-            <div class="donut-center"><small>Salário</small><strong id="saldoMesNovo">R$ 0,00</strong></div>
-          </div>
-          <div class="finance-list" id="listaLegendaSalario"></div>
-        </section>
-        </div>
-
-        <section class="panel-card">
-          <div class="mes-nav">
-            <button type="button" id="mesAnterior" aria-label="Mês anterior">‹</button>
-            <h3 id="mesSelecionadoLabel">Este mês</h3>
-            <button type="button" id="mesProximo" aria-label="Próximo mês">›</button>
-          </div>
-          <div class="finance-list" id="listaCoresMes"></div>
-          <div class="finance-item mes-total">
-            <strong>Total do mês</strong>
-            <strong id="totalMesSelecionado">R$ 0,00</strong>
-          </div>
-        </section>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-            <h3>Últimas movimentações</h3>
-
-            <div id="listaUltimasMovimentacoes" class="finance-list">
-              <div class="empty-state">
-                Suas movimentações aparecerão aqui.
-              </div>
-            </div>
-          </section>
-
-          <section class="panel-card">
-            <h3>Próximos vencimentos</h3>
-
-            <div id="listaProximosVencimentos" class="finance-list">
-              <div class="empty-state">
-                Nenhuma conta cadastrada.
-              </div>
-            </div>
-          </section>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================
-           SALÁRIO
-      ================================== -->
-
-      <section id="painelSalario" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Meu salário</h2>
-          <p>Configure seu pagamento mensal.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-
-            <h3>Configurar salário</h3>
-
-            <form id="formSalario" class="finance-form">
-
-              <div>
-                <label for="salario">Valor do salário (R$)</label>
-                <input
-                  type="number"
-                  id="salario"
-                  min="0"
-                  step="0.01"
-                  placeholder="Ex.: 2500,00"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="dataPagamentoSalario">
-                  Dia do pagamento
-                </label>
-                <input
-                  type="number"
-                  id="dataPagamentoSalario"
-                  min="1"
-                  max="31"
-                  placeholder="Ex.: 5"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="primeiroPagamento">
-                  Data do próximo pagamento
-                </label>
-                <input type="date" id="primeiroPagamento" required>
-              </div>
-
-              <div>
-                <label for="descricaoSalario">Descrição</label>
-                <input
-                  type="text"
-                  id="descricaoSalario"
-                  placeholder="Ex.: Salário mensal"
-                >
-              </div>
-
-              <button type="submit" id="saveSalary" class="finance-button">
-                Salvar salário
-              </button>
-
-            </form>
-
-            <p id="mensagemSalario" class="finance-message" role="status"></p>
-
-          </section>
-
-          <section class="panel-card">
-
-            <h3>Resumo do salário</h3>
-
-            <div class="finance-list">
-
-              <div class="finance-item">
-                <strong>Salário cadastrado</strong>
-                <strong id="resumoSalario">R$ 0,00</strong>
-              </div>
-
-              <div class="finance-item">
-                <strong>Próximo pagamento</strong>
-                <strong id="resumoDataPagamento">Não informado</strong>
-              </div>
-
-              <div class="finance-item">
-                <strong>Total recebido</strong>
-                <strong id="totalPago">R$ 0,00</strong>
-              </div>
-
-            </div>
-
-            <h3>Histórico de pagamentos</h3>
-
-            <div id="historicoSalario" class="finance-list">
-              <div class="empty-state">
-                Nenhum pagamento registrado.
-              </div>
-            </div>
-
-          </section>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================
-           ENTRADAS
-      ================================== -->
-
-      <section id="painelEntradas" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Minhas entradas</h2>
-          <p>Registre todo dinheiro que você receber.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-
-            <h3>Adicionar entrada</h3>
-
-            <form id="formEntrada" class="finance-form">
-
-              <div>
-                <label for="entradaDescricao">Descrição</label>
-                <input
-                  type="text"
-                  id="entradaDescricao"
-                  placeholder="Ex.: Serviço realizado"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="entradaValor">Valor recebido (R$)</label>
-                <input
-                  type="number"
-                  id="entradaValor"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0,00"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="entradaData">Data do recebimento</label>
-                <input type="date" id="entradaData" required>
-              </div>
-
-              <div>
-                <label for="entradaCategoria">Categoria</label>
-                <select id="entradaCategoria" required>
-                  <option value="">Selecione</option>
-                  <option value="Salário">Salário</option>
-                  <option value="Serviços">Serviços</option>
-                  <option value="Pix">Pix recebido</option>
-                  <option value="Vendas">Vendas</option>
-                  <option value="Investimentos">Investimentos</option>
-                  <option value="Outros">Outros</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="entradaSentimento">Como você se sente?</label>
-                <select id="entradaSentimento">
-                  <option value="">Não informar</option>
-                  <option value="Feliz">Feliz</option>
-                  <option value="Tranquilo">Tranquilo</option>
-                  <option value="Satisfeito">Satisfeito</option>
-                  <option value="Preocupado">Preocupado</option>
-                  <option value="Ansioso">Ansioso</option>
-                </select>
-              </div>
-
-              <button type="submit" class="finance-button">
-                Registrar entrada
-              </button>
-
-            </form>
-
-            <p id="mensagemEntrada" class="finance-message" role="status"></p>
-
-          </section>
-
-          <section class="panel-card">
-            <h3>Entradas registradas</h3>
-
-            <div id="listaEntradas" class="finance-list">
-              <div class="empty-state">
-                Nenhuma entrada registrada.
-              </div>
-            </div>
-          </section>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================
-           SAÍDAS
-      ================================== -->
-
-      <section id="painelSaidas" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Minhas saídas</h2>
-          <p>Controle tudo que você gastou ou pagou.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-
-            <h3>Adicionar saída</h3>
-
-            <form id="formSaida" class="finance-form">
-
-              <div>
-                <label for="saidaDescricao">Descrição</label>
-                <input
-                  type="text"
-                  id="saidaDescricao"
-                  placeholder="Ex.: Compra no mercado"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="saidaValor">Valor gasto (R$)</label>
-                <input
-                  type="number"
-                  id="saidaValor"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0,00"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="saidaData">Data do gasto</label>
-                <input type="date" id="saidaData" required>
-              </div>
-
-              <div>
-                <label for="saidaCategoria">Categoria</label>
-                <select id="saidaCategoria" required>
-                  <option value="">Selecione</option>
-                  <option value="Alimentação">Alimentação</option>
-                  <option value="Moradia">Moradia</option>
-                  <option value="Transporte">Transporte</option>
-                  <option value="Lazer">Lazer</option>
-                  <option value="Saúde">Saúde</option>
-                  <option value="Compras">Compras</option>
-                  <option value="Educação">Educação</option>
-                  <option value="Outros">Outros</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="saidaSentimento">Como você se sente?</label>
-                <select id="saidaSentimento">
-                  <option value="">Não informar</option>
-                  <option value="Feliz">Feliz</option>
-                  <option value="Tranquilo">Tranquilo</option>
-                  <option value="Preocupado">Preocupado</option>
-                  <option value="Ansioso">Ansioso</option>
-                  <option value="Arrependido">Arrependido</option>
-                  <option value="Satisfeito">Satisfeito</option>
-                </select>
-              </div>
-
-              <button type="submit" class="finance-button">
-                Registrar saída
-              </button>
-
-            </form>
-
-            <p id="mensagemSaida" class="finance-message" role="status"></p>
-
-          </section>
-
-          <section class="panel-card">
-            <h3>Saídas registradas</h3>
-
-            <div id="listaSaidas" class="finance-list">
-              <div class="empty-state">
-                Nenhuma saída registrada.
-              </div>
-            </div>
-          </section>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================
-           DESPESAS
-      ================================== -->
-
-      <section id="painelDespesas" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Despesas e contas</h2>
-          <p>Organize suas contas e acompanhe os vencimentos.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-
-            <h3>Cadastrar despesa</h3>
-
-            <form id="formDespesa" class="finance-form">
-
-              <div>
-                <label for="despesaDescricao">Nome da despesa</label>
-                <input
-                  type="text"
-                  id="despesaDescricao"
-                  placeholder="Ex.: Conta de internet"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="despesaValor">Valor (R$)</label>
-                <input
-                  type="number"
-                  id="despesaValor"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0,00"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="despesaVencimento">Data de vencimento</label>
-                <input type="date" id="despesaVencimento" required>
-              </div>
-
-              <div>
-                <label for="despesaCategoria">Categoria</label>
-                <select id="despesaCategoria" required>
-                  <option value="">Selecione</option>
-                  <option value="Moradia">Moradia</option>
-                  <option value="Água">Água</option>
-                  <option value="Energia">Energia</option>
-                  <option value="Internet">Internet</option>
-                  <option value="Telefone">Telefone</option>
-                  <option value="Cartão">Cartão</option>
-                  <option value="Transporte">Transporte</option>
-                  <option value="Outros">Outros</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="despesaStatus">Situação</label>
-                <select id="despesaStatus">
-                  <option value="pendente">Pendente</option>
-                  <option value="pago">Pago</option>
-                </select>
-              </div>
-
-              <button type="submit" class="finance-button">
-                Salvar despesa
-              </button>
-
-            </form>
-
-            <p id="mensagemDespesa" class="finance-message" role="status"></p>
-
-          </section>
-
-          <section class="panel-card">
-
-            <h3>Minhas despesas</h3>
-
-            <div id="listaDespesas" class="finance-list">
-              <div class="empty-state">
-                Nenhuma despesa cadastrada.
-              </div>
-            </div>
-
-            <div class="finance-item total-row">
-              <strong>Total pendente</strong>
-              <strong id="totalPendente" class="value-negative">
-                R$ 0,00
-              </strong>
-            </div>
-
-          </section>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================
-           PARCELAS
-      ================================== -->
-
-      <section id="painelParcelas" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Minhas parcelas</h2>
-          <p>Organize suas compras parceladas e acompanhe as faturas.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card">
-
-            <h3>Adicionar compra parcelada</h3>
-
-            <form id="formParcela" class="finance-form">
-
-              <div>
-                <label for="parcelaProduto">Nome do produto</label>
-                <input
-                  type="text"
-                  id="parcelaProduto"
-                  placeholder="Ex.: Celular"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="parcelaValorTotal">Valor total da compra (R$)</label>
-                <input
-                  type="number"
-                  id="parcelaValorTotal"
-                  min="0.01"
-                  step="0.01"
-                  placeholder="0,00"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="parcelaQuantidade">Quantidade de parcelas</label>
-                <select id="parcelaQuantidade" required>
-                  <option value="">Selecione</option>
-                  <option value="1">1 vez</option>
-                  <option value="2">2 vezes</option>
-                  <option value="3">3 vezes</option>
-                  <option value="4">4 vezes</option>
-                  <option value="5">5 vezes</option>
-                  <option value="6">6 vezes</option>
-                  <option value="7">7 vezes</option>
-                  <option value="8">8 vezes</option>
-                  <option value="9">9 vezes</option>
-                  <option value="10">10 vezes</option>
-                  <option value="11">11 vezes</option>
-                  <option value="12">12 vezes</option>
-                </select>
-              </div>
-
-              <div class="parcela-preview" id="parcelaPreview" aria-live="polite">
-                <div class="parcela-preview-topo">
-                  <span>Valor da parcela por mês</span>
-                  <strong id="parcelaValorMes">R$ 0,00</strong>
-                </div>
-                <ul class="parcela-preview-lista" id="parcelaPreviewLista"></ul>
-              </div>
-
-              <div>
-                <label for="parcelaJaPagas">Parcelas já pagas</label>
-                <input type="number" id="parcelaJaPagas" min="0" max="12" step="1" value="0">
-              </div>
-
-              <div>
-                <label for="parcelaDataCompra">Data da compra</label>
-                <input type="date" id="parcelaDataCompra" required>
-              </div>
-
-              <div>
-                <label for="parcelaPrimeiroVencimento">
-                  Primeiro vencimento
-                </label>
-                <input type="date" id="parcelaPrimeiroVencimento" required>
-              </div>
-
-              <div>
-                <label for="parcelaMetodo">Forma de pagamento</label>
-                <select id="parcelaMetodo">
-                  <option value="Cartão de crédito">Cartão de crédito</option>
-                  <option value="Cartão de débito">Cartão de débito</option>
-                  <option value="Boleto">Boleto</option>
-                  <option value="Outro">Outro</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="parcelaObservacao">Observações</label>
-                <textarea
-                  id="parcelaObservacao"
-                  placeholder="Informações adicionais (opcional)"
-                ></textarea>
-              </div>
-
-              <button type="submit" class="finance-button">
-                Adicionar parcelamento
-              </button>
-
-            </form>
-
-            <p id="mensagemParcela" class="finance-message" role="status"></p>
-
-          </section>
-
-          <section class="panel-card">
-
-            <h3>Resumo dos parcelamentos</h3>
-
-            <div class="finance-list">
-
-              <div class="finance-item">
-                <strong>Total de compras</strong>
-                <strong id="totalComprasParceladas">R$ 0,00</strong>
-              </div>
-
-              <div class="finance-item">
-                <strong>Parcelas restantes</strong>
-                <strong id="quantidadeParcelasRestantes">0</strong>
-              </div>
-
-              <div class="finance-item">
-                <strong>Compromisso mensal</strong>
-                <strong id="totalParcelasMensais">R$ 0,00</strong>
-              </div>
-
-            </div>
-
-            <h3>Minhas compras</h3>
-
-            <div id="listaParcelas" class="finance-list">
-              <div class="empty-state">
-                Nenhuma compra parcelada cadastrada.
-              </div>
-            </div>
-
-          </section>
-
-        </div>
-
-        <section class="panel-card">
-
-          <h3>Faturas por mês</h3>
-
-          <p class="dashboard-subtitle">
-            Veja quais compras estarão presentes em cada mês.
-          </p>
-
-          <div class="filter-field">
-            <label for="mesFatura">Selecionar mês</label>
-            <input type="month" id="mesFatura">
-          </div>
-
-          <div id="listaFaturaMensal" class="finance-list" style="margin-top:14px">
-            <div class="empty-state">
-              Suas parcelas futuras aparecerão aqui.
-            </div>
-          </div>
-
-        </section>
-
-      </section>
-
-
-      <!-- =================================
-           CALENDÁRIO
-      ================================== -->
-
-      <section id="painelCalendario" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Calendário financeiro</h2>
-          <p>Visualize pagamentos, recebimentos e vencimentos.</p>
-        </div>
-
-        <section class="panel-card">
-
-          <div class="filter-grid">
-
-            <div class="filter-field">
-              <label for="calendarioMes">Escolher mês</label>
-              <input type="month" id="calendarioMes">
-            </div>
-
-            <div class="filter-field">
-              <label for="calendarioFiltro">Filtrar eventos</label>
-              <select id="calendarioFiltro">
-                <option value="todos">Todos</option>
-                <option value="entrada">Entradas</option>
-                <option value="saida">Saídas</option>
-                <option value="despesa">Despesas</option>
-                <option value="parcela">Parcelas</option>
-                <option value="salario">Salário</option>
-              </select>
-            </div>
-
-          </div>
-
-          <div id="calendarioGrid" class="calendar-grid">
-            <div class="empty-state">
-              O calendário será carregado aqui.
-            </div>
-          </div>
-
-        </section>
-
-        <section class="panel-card">
-
-          <h3>Eventos do mês</h3>
-
-          <div id="listaEventosCalendario" class="finance-list">
-            <div class="empty-state">
-              Nenhum evento cadastrado.
-            </div>
-          </div>
-
-        </section>
-
-      </section>
-
-
-      <!-- =================================
-           HISTÓRICO
-      ================================== -->
-
-      <section id="painelHistorico" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Histórico financeiro</h2>
-          <p>Consulte suas movimentações e registros.</p>
-        </div>
-
-        <section class="panel-card">
-
-          <div class="filter-grid">
-
-            <div class="filter-field">
-              <label for="historicoFiltro">Tipo de movimentação</label>
-              <select id="historicoFiltro">
-                <option value="todos">Todas</option>
-                <option value="entrada">Entradas</option>
-                <option value="saida">Saídas</option>
-                <option value="despesa">Despesas</option>
-                <option value="parcela">Parcelas</option>
-                <option value="salario">Salários</option>
-              </select>
-            </div>
-
-            <div class="filter-field">
-              <label for="historicoMes">Mês</label>
-              <input type="month" id="historicoMes">
-            </div>
-
-          </div>
-
-          <div id="listaHistorico" class="finance-list">
-            <div class="empty-state">
-              Seu histórico aparecerá aqui.
-            </div>
-          </div>
-
-        </section>
-
-      </section>
-
-
-      <!-- =================================
-           PREVISÃO FINANCEIRA
-      ================================== -->
-
-      <section id="painelPrevisao" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Previsão financeira</h2>
-          <p>Veja os compromissos e recebimentos futuros.</p>
-        </div>
-
-        <div class="summary-grid">
-
-          <div class="summary-card">
-            <span class="card-label">Entradas previstas</span>
-            <strong id="previsaoEntradas" class="card-value value-positive">
-              R$ 0,00
-            </strong>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Saídas previstas</span>
-            <strong id="previsaoSaidas" class="card-value value-negative">
-              R$ 0,00
-            </strong>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Parcelas futuras</span>
-            <strong id="previsaoParcelas" class="card-value">
-              R$ 0,00
-            </strong>
-          </div>
-
-          <div class="summary-card">
-            <span class="card-label">Saldo projetado</span>
-            <strong id="previsaoSaldo" class="card-value value-blue">
-              R$ 0,00
-            </strong>
-          </div>
-
-        </div>
-
-        <section class="panel-card">
-
-          <h3>Próximos meses</h3>
-
-          <div id="listaPrevisao" class="finance-list">
-            <div class="empty-state">
-              Suas previsões aparecerão aqui.
-            </div>
-          </div>
-
-        </section>
-
-      </section>
-
-
-      <!-- =================================
-           PERFIL
-      ================================== -->
-
-      <section id="painelPerfil" class="dashboard-panel">
-
-        <div class="section-heading">
-          <h2>Meu perfil</h2>
-          <p>Sua conta no Bolso Rico.</p>
-        </div>
-
-        <div class="panel-grid">
-
-          <section class="panel-card profile-card">
-            <div class="perfil-foto-wrap">
-              <div class="profile-avatar" id="perfilAvatar">U</div>
-              <label class="perfil-lapis" for="perfilFotoInput" title="Trocar foto" aria-label="Trocar foto">✎</label>
-            </div>
-            <h3 id="perfilNome">Minha conta</h3>
-            <p id="perfilEmail">Conta pessoal</p>
-            <form id="formPerfil" class="finance-form perfil-form">
-              <div>
-                <label for="perfilNomeInput">Seu nome</label>
-                <input type="text" id="perfilNomeInput" placeholder="Ex.: nome" maxlength="60">
-              </div>
-              <input type="file" id="perfilFotoInput" accept="image/*" class="hidden">
-              <button type="submit" class="finance-button">Salvar perfil</button>
-              <p id="mensagemPerfil" class="finance-message" role="status"></p>
-            </form>
-          </section>
-
-          <section class="panel-card">
-            <h3>Minha conta</h3>
-            <div class="profile-menu">
-              <button type="button" data-ir-para="painelSalario">Meu salário <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelVisaoGeral">Limite de crédito <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelDespesas">Minhas despesas <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelParcelas">Minhas parcelas <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelEntradas">Entradas <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelSaidas">Saídas <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelCalendario">Calendário <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelHistorico">Histórico <span class="seta">›</span></button>
-              <button type="button" data-ir-para="painelPrevisao">Previsão <span class="seta">›</span></button>
-              <button type="button" id="perfilSair" class="sair">Sair da conta <span class="seta">›</span></button>
-            </div>
-          </section>
-
-        </div>
-
-      </section>
-
+      <div class="perfilNome" id="perfilNomeDisplay">Seu nome</div>
+      <div class="perfilSub">Conta Bolso Rico</div>
     </div>
-
-  </main>
-
-
-  <!-- =====================================
-       PAINEL ADMINISTRATIVO
-  ====================================== -->
-
-  <main id="adminView" class="hidden">
-
-    <header class="topbar">
-
-      <h1>Bolso Rico | Administração</h1>
-
-      <div class="topbar-actions">
-        <span id="adminLabel">Administrador</span>
-
-        <button type="button" id="adminAbrirPainel">Abrir meu painel</button>
-        <button type="button" id="adminLogoutBtn">
-          Sair
-        </button>
+    <div class="perfilStats">
+      <div class="perfilStat"><div class="perfilCirculo"><b id="perfilSaldo">R$ 0,00</b></div><span>Saldo restante</span></div>
+      <div class="perfilStat"><div class="perfilCirculo"><b id="perfilCredito">R$ 0,00</b></div><span>Crédito disponível</span></div>
+      <div class="perfilStat"><div class="perfilCirculo"><b id="perfilParcelas">0/0</b></div><span>Parcelas pagas</span></div>
+    </div>
+    <div class="perfilCorpo">
+      <label for="nomeCliente" style="text-align:left">Seu nome</label>
+      <input id="nomeCliente" autocomplete="name" placeholder="Ex.: nome">
+      <p class="sub" style="margin-top:12px">Toque no lápis para trocar a foto. Ela aparece redondinha na aba Perfil e no topo.</p>
+      <div class="perfilLista">
+        <div class="perfilLinha"><span>Salário</span><b id="perfilSalario">R$ 0,00</b></div>
+        <div class="perfilLinha"><span>Limite do cartão</span><b id="perfilLimite">R$ 0,00</b></div>
+        <div class="perfilLinha"><span>Despesas do mês</span><b id="perfilDespesas">R$ 0,00</b></div>
+        <div class="perfilLinha"><span>Compras parceladas</span><b id="perfilCompras">0</b></div>
       </div>
+      <button type="button" class="sairBtn" id="btnSair">Sair</button>
+    </div>
+  </div>
+</section>
 
-    </header>
+<nav class="bottom">
+  <button type="button" data-nav="inicio" class="on" aria-label="Início"><span class="navIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></span><span class="navLabel">Início</span></button>
+  <button type="button" data-nav="despesas" aria-label="Despesas"><span class="navIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span class="navLabel">Despesas</span></button>
+  <button type="button" data-nav="parcelas" aria-label="Parcelas"><span class="navIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="navLabel">Parcelas</span></button>
+  <button type="button" data-nav="perfil" aria-label="Perfil"><span class="navIcon navPerfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg><span class="avatar" id="avatarAba">B</span></span><span class="navLabel">Perfil</span></button>
+</nav>
 
-    <section class="container">
-
-      <div class="panel">
-        <h2>Painel administrativo</h2>
-        <p>Gerenciamento de usuários do Bolso Rico.</p>
-      </div>
-
-      <div class="summary-grid">
-
-        <div class="panel">
-          <h3>Total de usuários</h3>
-          <p id="adminTotalUsuarios" class="admin-total">0</p>
-        </div>
-
-      </div>
-
-      <div class="panel">
-
-        <h2>Usuários cadastrados</h2>
-
-        <div id="adminListaUsuarios">
-          Aguardando carregamento dos usuários...
-        </div>
-
-        <p id="adminMessage" class="message" role="status"></p>
-
-      </div>
-
-    </section>
-
-  </main>
-
-
-  <!-- =====================================
-       BIBLIOTECAS E ARQUIVOS JAVASCRIPT
-  ====================================== -->
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <script src="config.js"></script>
-
-  <script src="jscript.js"></script>
-
-  <script src="financeiro.js"></script>
-
+<div class="confirmFundo hide" id="confirmFundo" role="dialog" aria-modal="true" aria-labelledby="confirmTitulo">
+  <div class="confirmCaixa">
+    <h3 id="confirmTitulo">Excluir?</h3>
+    <p id="confirmTexto"></p>
+    <div class="confirmBtns">
+      <button type="button" id="confirmCancelar">Cancelar</button>
+      <button type="button" id="confirmExcluir">Excluir</button>
+    </div>
+  </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="jscript.js"></script>
+<script src="financeiro.js"></script>
 </body>
 </html>

@@ -1,11 +1,18 @@
+// Login e cadastro do Bolso Rico (Supabase Auth).
+// E-mail e senha, Google e Apple, recuperação de senha e painel do
+// administrador (lista de cadastros). O painel financeiro fica em
+// financeiro.js e recebe o usuário logado por window.BolsoPainel.
+(function () {
+  "use strict";
 
-document.addEventListener("DOMContentLoaded", () => {
-  // ========================================
-  // 1. CONEXÃO COM O SUPABASE
-  // ========================================
+  const $ = (id) => document.getElementById(id);
 
   if (!window.supabase || !window.MONEYTRACK_CONFIG) {
-    alert("Erro na configuração do Supabase. Verifique o config.js.");
+    const msg = $("authMsg");
+    if (msg) {
+      msg.textContent = "Erro na configuração do Supabase. Verifique o config.js.";
+      msg.className = "msg show err";
+    }
     return;
   }
 
@@ -13,383 +20,390 @@ document.addEventListener("DOMContentLoaded", () => {
     window.MONEYTRACK_CONFIG.SUPABASE_URL,
     window.MONEYTRACK_CONFIG.SUPABASE_ANON_KEY
   );
+  window.bolsoSupabase = supabase;
 
-  // ========================================
-  // 2. ELEMENTOS DO HTML
-  // ========================================
+  const tabEntrar = $("tabEntrar");
+  const tabCriar = $("tabCriar");
+  const nomeBox = $("nomeBox");
+  const submit = $("submit");
+  const forgot = $("forgot");
+  const views = { auth: $("authView"), forgot: $("forgotView"), reset: $("resetView") };
 
-  const authView = document.getElementById("authView");
-  const appView = document.getElementById("appView");
-  const adminView = document.getElementById("adminView");
-
-  const login = document.getElementById("tabLogin");
-  const cadastro = document.getElementById("tabCadastro");
-  const footerToggle = document.getElementById("footerToggle");
-
-  const nome = document.getElementById("nomeWrap");
-  const confirmar = document.getElementById("confirmarSenhaWrap");
-
-  const nomeInput = document.getElementById("nomeConta");
-  const emailInput = document.getElementById("email");
-  const senhaInput = document.getElementById("senha");
-  const confirmarInput = document.getElementById("confirmarSenha");
-
-  const form = document.getElementById("authForm");
-  const botao = document.getElementById("authSubmit");
-  const mensagem = document.getElementById("authMessage");
-  const textoRodape = document.getElementById("authFooterText");
-
-  // Identificação dos campos para o navegador
-  nomeInput.name = "name";
-  emailInput.name = "email";
-  senhaInput.name = "password";
-  confirmarInput.name = "confirm-password";
-
-  // ========================================
-  // 3. CONTROLE DAS TELAS
-  // ========================================
-
-  function mostrarTela(tela) {
-    authView.classList.toggle("hidden", tela !== "auth");
-    appView.classList.toggle("hidden", tela !== "app");
-    adminView.classList.toggle("hidden", tela !== "admin");
+  function normEmail(v) {
+    return (v || "").replace(/[\s\u200B-\u200D\uFEFF]+/g, "").toLowerCase();
+  }
+  function showMsg(id, text, ok) {
+    const m = $(id);
+    m.textContent = text;
+    m.className = "msg show " + (ok ? "ok" : "err");
+  }
+  function clearMsg(id) {
+    const m = $(id);
+    m.textContent = "";
+    m.className = "msg";
+  }
+  function showView(name) {
+    Object.entries(views).forEach(([key, el]) =>
+      el.classList.toggle("hidden", key !== name)
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function hidePassword(inputId) {
+    const input = $(inputId);
+    const btn = document.querySelector('[data-eye="' + inputId + '"]');
+    if (!input || !btn) return;
+    input.type = "password";
+    btn.classList.remove("showing");
+    btn.setAttribute("aria-pressed", "false");
+    const label = "Mostrar " + btn.dataset.label;
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
   }
 
-  function mostrarMensagem(texto, erro = false) {
-    mensagem.textContent = texto;
-    mensagem.classList.toggle("erro", Boolean(texto) && erro);
-    mensagem.classList.toggle("sucesso", Boolean(texto) && !erro);
-  }
-
-  function preencherPerfil(usuario) {
-    const nomeUsuario = usuario.user_metadata?.full_name || usuario.email || "Minha conta";
-    document.getElementById("userLabel").textContent = nomeUsuario;
-    const inicial = nomeUsuario.trim().charAt(0).toUpperCase() || "U";
-    document.getElementById("userAvatar").textContent = inicial;
-    document.getElementById("perfilAvatar").textContent = inicial;
-    document.getElementById("perfilNome").textContent = nomeUsuario;
-    document.getElementById("perfilEmail").textContent = usuario.email || "Conta pessoal";
-  }
-
-  // ========================================
-  // 4. ALTERNAR LOGIN E CADASTRO
-  // ========================================
-
-  let modoAtual = "login";
-
-  function trocarModo(modo) {
-    const criarConta = modo === "cadastro";
-    modoAtual = modo;
-
-    nome.classList.toggle("hidden", !criarConta);
-    confirmar.classList.toggle("hidden", !criarConta);
-
-    login.classList.toggle("active", !criarConta);
-    cadastro.classList.toggle("active", criarConta);
-
-    nomeInput.required = criarConta;
-    confirmarInput.required = criarConta;
-
-    // Orienta o preenchimento automático do navegador
-    emailInput.autocomplete = "username";
-
-    senhaInput.autocomplete = criarConta
-      ? "new-password"
-      : "current-password";
-
-    confirmarInput.autocomplete = "new-password";
-
-    botao.textContent = criarConta
-      ? "Criar minha conta"
-      : "Entrar na minha conta";
-
-    textoRodape.textContent = criarConta
-      ? "Já tem uma conta?"
-      : "Ainda não tem uma conta?";
-
-    footerToggle.textContent = criarConta
-      ? "Entrar"
-      : "Criar conta";
-
-    // Não carrega dados digitados de uma tela para a outra
-    nomeInput.value = "";
-    emailInput.value = "";
-    senhaInput.value = "";
-    confirmarInput.value = "";
-
-    mostrarMensagem("");
-  }
-
-  login.addEventListener("click", () => {
-    trocarModo("login");
+  /* Olhinho das senhas: delegação de clique (o preventDefault no toque
+     cancelava o clique no iPhone e o botão não respondia) */
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest("[data-eye]") : null;
+    if (!btn) return;
+    const input = $(btn.dataset.eye);
+    if (!input) return;
+    const showing = input.type === "password";
+    input.type = showing ? "text" : "password";
+    btn.classList.toggle("showing", showing);
+    btn.setAttribute("aria-pressed", String(showing));
+    const label = (showing ? "Esconder " : "Mostrar ") + btn.dataset.label;
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
   });
 
-  cadastro.addEventListener("click", () => {
-    trocarModo("cadastro");
-  });
+  function criandoConta() {
+    return tabCriar.classList.contains("active");
+  }
+  function mode(criar) {
+    tabEntrar.classList.toggle("active", !criar);
+    tabCriar.classList.toggle("active", criar);
+    nomeBox.classList.toggle("hidden", !criar);
+    forgot.classList.toggle("hidden", criar);
+    submit.textContent = criar ? "Criar conta" : "Entrar";
+    $("senha").autocomplete = criar ? "new-password" : "current-password";
+    clearMsg("authMsg");
+  }
+  tabEntrar.onclick = () => mode(false);
+  tabCriar.onclick = () => mode(true);
 
-  footerToggle.addEventListener("click", () => {
-    trocarModo(modoAtual === "login" ? "cadastro" : "login");
-  });
+  function traduzErro(erro) {
+    const texto = String((erro && erro.message) || "");
+    if (/invalid login credentials/i.test(texto))
+      return "E-mail ou senha incorretos. Confira e tente de novo.";
+    if (/already registered|already exists/i.test(texto))
+      return "Esse e-mail já tem conta. Toque em Entrar para continuar.";
+    if (/email not confirmed/i.test(texto))
+      return "Confirme seu e-mail para entrar. Veja o link que enviamos para você.";
+    if (/password should be|weak password/i.test(texto))
+      return "A senha precisa ter pelo menos 8 caracteres.";
+    if (/rate limit|too many/i.test(texto))
+      return "Muitas tentativas seguidas. Espere um pouco e tente de novo.";
+    if (/provider is not enabled|unsupported provider/i.test(texto))
+      return "Esse jeito de entrar ainda não está liberado. Use e-mail e senha ou o Google.";
+    return "Não foi possível concluir. Confira os dados e tente de novo.";
+  }
 
-  // ========================================
-  // 5. VERIFICAR USUÁRIO E ADMINISTRADOR
-  // ========================================
+  const redirectTo = window.location.origin + window.location.pathname;
 
-  let verificacaoAtual = 0;
-
-  async function verificarSessao(session) {
-    const verificacao = ++verificacaoAtual;
-    if (!session || !session.user) {
-      mostrarTela("auth");
-      return;
+  async function handleAuth(ev) {
+    if (ev) ev.preventDefault();
+    if (submit.disabled) return false;
+    const emailInput = $("email");
+    const senhaInput = $("senha");
+    const email = normEmail(emailInput.value);
+    const senha = (senhaInput.value || "").replace(/[\u200B-\u200D\uFEFF]/g, "");
+    emailInput.value = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showMsg("authMsg", "Coloque um e-mail válido para continuar.", false);
+      emailInput.focus();
+      return false;
     }
-
-    const usuario = session.user;
-
-    const nomeUsuario =
-      usuario.user_metadata?.full_name ||
-      usuario.email;
-
+    if (senha.length < 8) {
+      showMsg("authMsg", "A senha precisa ter pelo menos 8 caracteres.", false);
+      senhaInput.focus();
+      return false;
+    }
+    const criar = criandoConta();
+    const nome = $("nome").value.trim();
+    if (criar && !nome) {
+      showMsg("authMsg", "Coloque seu nome para criar a conta.", false);
+      $("nome").focus();
+      return false;
+    }
+    submit.disabled = true;
+    submit.textContent = "Aguarde...";
+    clearMsg("authMsg");
     try {
-      const { data: administrador, error } =
-        await supabase.rpc("is_moneytrack_admin");
-
-      if (error) {
-        console.error("Erro ao verificar administrador:", error);
-      }
-
-      if (verificacao !== verificacaoAtual) return;
-      if (!error && administrador === true) {
-        document.getElementById("adminLabel").textContent =
-          nomeUsuario;
-
-        const lista = document.getElementById("adminListaUsuarios");
-        const { data: usuarios, error: erroLista } =
-          await supabase.rpc("list_moneytrack_users");
-
-        if (erroLista) {
-          console.error("Erro ao listar usuários:", erroLista);
-          lista.textContent =
-            "Acesso administrativo confirmado. Execute o supabase.sql atualizado para liberar a listagem de usuários.";
-        } else {
-          document.getElementById("adminTotalUsuarios").textContent =
-            String(usuarios.length);
-          lista.innerHTML = "";
-          usuarios.forEach((item) => {
-            const linha = document.createElement("div");
-            linha.className = "finance-item";
-            const email = document.createElement("strong");
-            email.textContent = item.email || item.id;
-            const data = document.createElement("span");
-            data.textContent = item.created_at
-              ? new Date(item.created_at).toLocaleDateString("pt-BR")
-              : "";
-            linha.append(email, data);
-            lista.appendChild(linha);
-          });
-          if (!usuarios.length) lista.textContent = "Nenhum usuário cadastrado.";
-        }
-
-        mostrarTela("admin");
-        return;
-      }
-
-      preencherPerfil(usuario);
-
-      mostrarTela("app");
-
-    } catch (erro) {
-      console.error("Erro ao abrir painel:", erro);
-
-      preencherPerfil(usuario);
-
-      mostrarTela("app");
-    }
-  }
-
-  // ========================================
-  // 6. LOGIN E CADASTRO
-  // ========================================
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const email = emailInput.value.trim();
-    const senha = senhaInput.value;
-
-    if (!email || !senha) {
-      mostrarMensagem("Preencha o e-mail e a senha.", true);
-      return;
-    }
-
-    botao.disabled = true;
-    mostrarMensagem("Aguarde...");
-
-    try {
-      if (modoAtual === "cadastro") {
-        const nomeCompleto = nomeInput.value.trim();
-        const confirmarSenha = confirmarInput.value;
-
-        if (!nomeCompleto) {
-          mostrarMensagem("Digite seu nome completo.", true);
-          return;
-        }
-
-        if (senha.length < 8) {
-          mostrarMensagem("A senha precisa ter pelo menos 8 caracteres.", true);
-          return;
-        }
-
-        if (senha !== confirmarSenha) {
-          mostrarMensagem("As senhas não são iguais.", true);
-          return;
-        }
-
+      if (criar) {
         const { data, error } = await supabase.auth.signUp({
           email,
           password: senha,
-          options: {
-            emailRedirectTo: window.location.origin + window.location.pathname,
-            data: {
-              full_name: nomeCompleto
-            }
-          }
+          options: { emailRedirectTo: redirectTo, data: { full_name: nome } },
         });
-
         if (error) throw error;
-
         if (data.session) {
           await verificarSessao(data.session);
         } else {
-          mostrarMensagem(
-            "Cadastro realizado! Confira seu e-mail para confirmar a conta."
+          showMsg(
+            "authMsg",
+            "Conta criada! Verifique seu e-mail e toque no link de confirmação para entrar.",
+            true
           );
+          mode(false);
+          $("email").value = email;
         }
-
       } else {
-        const { data, error } =
-          await supabase.auth.signInWithPassword({
-            email,
-            password: senha
-          });
-
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password: senha,
+        });
         if (error) throw error;
-
         await verificarSessao(data.session);
       }
-
     } catch (erro) {
       console.error("Erro de autenticação:", erro);
-
-      mostrarMensagem(
-        erro.message || "Não foi possível realizar a operação.",
-        true
-      );
-
+      showMsg("authMsg", traduzErro(erro), false);
+      $("authMsg").scrollIntoView({ block: "center", behavior: "smooth" });
     } finally {
-      botao.disabled = false;
+      submit.disabled = false;
+      submit.textContent = criandoConta() ? "Criar conta" : "Entrar";
     }
-  });
-
-  // ========================================
-  // 7. LOGIN COM GOOGLE E APPLE
-  // ========================================
+    return false;
+  }
+  $("form").addEventListener("submit", handleAuth);
+  submit.addEventListener("click", handleAuth);
 
   async function loginSocial(provedor) {
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: provedor,
-        options: {
-          redirectTo: window.location.origin +
-            window.location.pathname
-        }
-      });
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: provedor,
+      options: { redirectTo },
+    });
+    if (error) {
+      console.error("Erro no login social:", error);
+      showMsg("authMsg", traduzErro(error), false);
+    }
+  }
+  $("btnGoogle").addEventListener("click", () => loginSocial("google"));
+  $("btnApple").addEventListener("click", () => loginSocial("apple"));
 
-      if (error) throw error;
-
-    } catch (erro) {
-      mostrarMensagem(
-        "Não foi possível entrar com " +
-        provedor +
-        ". Verifique a configuração do provedor no Supabase.",
+  /* Esqueci minha senha: envia o link de verdade pelo Supabase */
+  forgot.onclick = (ev) => {
+    ev.preventDefault();
+    $("emailRecuperacao").value = normEmail($("email").value);
+    clearMsg("forgotMsg");
+    showView("forgot");
+  };
+  $("backForgot").onclick = (ev) => {
+    ev.preventDefault();
+    showView("auth");
+    mode(false);
+  };
+  async function handleForgot(ev) {
+    if (ev) ev.preventDefault();
+    const input = $("emailRecuperacao");
+    const email = normEmail(input.value);
+    input.value = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showMsg("forgotMsg", "Coloque um e-mail válido para receber o link de recuperação.", false);
+      input.focus();
+      return false;
+    }
+    const btn = $("btnForgot");
+    btn.disabled = true;
+    btn.textContent = "Enviando...";
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    btn.disabled = false;
+    btn.textContent = "Enviar e-mail de recuperação";
+    if (error) {
+      console.error("Erro ao enviar recuperação:", error);
+      showMsg("forgotMsg", traduzErro(error), false);
+    } else {
+      showMsg(
+        "forgotMsg",
+        "E-mail de recuperação enviado para " + email + ". Verifique seu e-mail e toque no link para criar a nova senha.",
         true
       );
+    }
+    $("forgotMsg").scrollIntoView({ block: "center", behavior: "smooth" });
+    return false;
+  }
+  $("forgotForm").addEventListener("submit", handleForgot);
+  $("btnForgot").addEventListener("click", handleForgot);
+
+  /* Criar nova senha: abre quando a pessoa chega pelo link do e-mail */
+  $("backReset").onclick = (ev) => {
+    ev.preventDefault();
+    showView("forgot");
+  };
+  async function handleReset(ev) {
+    if (ev) ev.preventDefault();
+    const nova = $("novaSenha").value;
+    const confirmar = $("confirmarSenha").value;
+    const go = $("goLogin");
+    if (nova.length < 8) {
+      go.classList.add("hidden");
+      showMsg("resetMsg", "A nova senha precisa ter pelo menos 8 caracteres.", false);
+      return false;
+    }
+    if (nova !== confirmar) {
+      go.classList.add("hidden");
+      showMsg("resetMsg", "As senhas não são iguais. Confira e tente de novo.", false);
+      return false;
+    }
+    const btn = $("btnReset");
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+    const { error } = await supabase.auth.updateUser({ password: nova });
+    btn.disabled = false;
+    btn.textContent = "Salvar nova senha";
+    if (error) {
+      console.error("Erro ao trocar a senha:", error);
+      go.classList.add("hidden");
+      showMsg("resetMsg", traduzErro(error), false);
+      return false;
+    }
+    showMsg("resetMsg", "Senha alterada com sucesso! Agora você já pode entrar com a nova senha.", true);
+    go.classList.remove("hidden");
+    $("resetMsg").scrollIntoView({ block: "center", behavior: "smooth" });
+    $("novaSenha").value = "";
+    $("confirmarSenha").value = "";
+    hidePassword("novaSenha");
+    hidePassword("confirmarSenha");
+    return false;
+  }
+  $("resetForm").addEventListener("submit", handleReset);
+  $("btnReset").addEventListener("click", handleReset);
+  $("goLogin").onclick = async () => {
+    await supabase.auth.signOut();
+    showView("auth");
+    mode(false);
+    $("senha").value = "";
+    hidePassword("senha");
+  };
+
+  /* Telas: login, administração e app */
+  function mostrarTela(nomeTela) {
+    $("telaLogin").classList.toggle("hide", nomeTela !== "login");
+    $("telaAdmin").classList.toggle("hide", nomeTela !== "admin");
+    $("telaApp").classList.toggle("hide", nomeTela !== "app");
+    window.scrollTo(0, 0);
+  }
+
+  let usuarioLogado = null;
+  function entrarNoApp(usuario) {
+    usuarioLogado = usuario;
+    clearMsg("authMsg");
+    mostrarTela("app");
+    if (window.BolsoPainel) {
+      window.BolsoPainel.mostrar("inicio");
+      window.BolsoPainel.carregarDados(usuario);
     }
   }
 
-  document.getElementById("googleLogin").addEventListener("click", () => {
-    loginSocial("google");
-  });
+  async function mostrarAdmin(usuario) {
+    usuarioLogado = usuario;
+    mostrarTela("admin");
+    const lista = $("adminLista");
+    const { data: usuarios, error } = await supabase.rpc("list_moneytrack_users");
+    if (error) {
+      console.error("Erro ao listar usuários:", error);
+      $("adminTotal").textContent = "0";
+      lista.textContent =
+        "Acesso administrativo confirmado, mas a lista de cadastros não carregou. Tente recarregar a página.";
+      return;
+    }
+    $("adminTotal").textContent = String(usuarios.length);
+    lista.innerHTML = "";
+    usuarios.forEach((item) => {
+      const linha = document.createElement("div");
+      linha.className = "adminLinha";
+      const email = document.createElement("b");
+      email.textContent = item.email || item.id;
+      const data = document.createElement("span");
+      data.textContent = item.created_at
+        ? new Date(item.created_at).toLocaleDateString("pt-BR")
+        : "";
+      linha.append(email, data);
+      lista.appendChild(linha);
+    });
+    if (!usuarios.length) lista.textContent = "Nenhum usuário cadastrado.";
+  }
 
-  document.getElementById("appleLogin").addEventListener("click", () => {
-    loginSocial("apple");
-  });
-
-  // ========================================
-  // 8. SAIR DA CONTA
-  // ========================================
+  let verificacaoAtual = 0;
+  async function verificarSessao(session) {
+    const verificacao = ++verificacaoAtual;
+    if (!session || !session.user) {
+      usuarioLogado = null;
+      if (window.BolsoPainel) window.BolsoPainel.limparDados();
+      mostrarTela("login");
+      return;
+    }
+    const usuario = session.user;
+    // Renovação de token da mesma sessão não recarrega o app nem perde o que está na tela
+    if (usuarioLogado && usuarioLogado.id === usuario.id && !$("telaApp").classList.contains("hide")) return;
+    let administrador = false;
+    try {
+      const { data, error } = await supabase.rpc("is_moneytrack_admin");
+      if (error) console.error("Erro ao verificar administrador:", error);
+      administrador = !error && data === true;
+    } catch (erro) {
+      console.error("Erro ao verificar administrador:", erro);
+    }
+    if (verificacao !== verificacaoAtual) return;
+    if (administrador) await mostrarAdmin(usuario);
+    else entrarNoApp(usuario);
+  }
 
   async function sair() {
     const { error } = await supabase.auth.signOut();
-
     if (error) {
       alert("Não foi possível sair da conta.");
       return;
     }
-
-    senhaInput.value = "";
-    confirmarInput.value = "";
-
-    mostrarTela("auth");
-    trocarModo("login");
+    usuarioLogado = null;
+    if (window.BolsoPainel) window.BolsoPainel.limparDados();
+    $("senha").value = "";
+    hidePassword("senha");
+    showView("auth");
+    mode(false);
+    mostrarTela("login");
   }
-
-  document.getElementById("adminAbrirPainel")?.addEventListener("click", () => {
-    mostrarTela("app");
+  $("btnSair").addEventListener("click", sair);
+  $("adminSair").addEventListener("click", sair);
+  $("adminAbrirPainel").addEventListener("click", () => {
+    if (usuarioLogado) entrarNoApp(usuarioLogado);
   });
-
-  document.getElementById("esqueciSenha")?.addEventListener("click", async () => {
-    const email = emailInput.value.trim();
-    if (!email) {
-      mostrarMensagem("Digite seu e-mail primeiro.", true);
-      return;
-    }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + window.location.pathname,
-    });
-    mostrarMensagem(
-      error ? "Não foi possível enviar o e-mail de recuperação." : "Confira seu e-mail para redefinir a senha.",
-      Boolean(error)
-    );
-  });
-
-  document.getElementById("logoutBtn")?.addEventListener("click", sair);
-  document.getElementById("perfilSair")?.addEventListener("click", sair);
-  document.getElementById("adminLogoutBtn").addEventListener("click", sair);
-
-  // ========================================
-  // 9. RESTAURAR SESSÃO AO ABRIR O SITE
-  // ========================================
 
   supabase.auth.onAuthStateChange((evento, session) => {
     setTimeout(() => {
+      if (evento === "PASSWORD_RECOVERY") {
+        mostrarTela("login");
+        showView("reset");
+        return;
+      }
       verificarSessao(session);
     }, 0);
   });
 
-  async function iniciar() {
-    const { data, error } = await supabase.auth.getSession();
-
-    if (error) {
-      mostrarTela("auth");
-      mostrarMensagem("Erro ao verificar sua sessão.", true);
+  (async function iniciar() {
+    mode(false);
+    // Chegou pelo link de recuperação: fica na tela de criar nova senha
+    if (/type=recovery/.test(window.location.hash)) {
+      mostrarTela("login");
+      showView("reset");
       return;
     }
-
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      mostrarTela("login");
+      showMsg("authMsg", "Erro ao verificar sua sessão. Recarregue a página.", false);
+      return;
+    }
     await verificarSessao(data.session);
-  }
-
-  trocarModo("login");
-  iniciar();
-});
+  })();
+})();
