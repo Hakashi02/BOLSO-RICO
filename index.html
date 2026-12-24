@@ -750,7 +750,7 @@ function render(){
   $('monthName').textContent=monthName.charAt(0).toUpperCase()+monthName.slice(1);
   $('despSub').textContent=monthName.charAt(0).toUpperCase()+monthName.slice(1)+' • '+new Date().toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
   $('donutTotal').textContent=brl(expTotal);
-  $('donutMes').textContent='em '+monthShort;
+  $('donutMes').textContent=monthShort;
   const byCat=Object.keys(CATS).map(cat=>({cat,total:S.expenses.filter(e=>e.cat===cat).reduce((a,e)=>a+e.value,0)})).filter(x=>x.total>0);
   let acc=0;const stops=byCat.map(x=>{const from=acc;acc+=expTotal?x.total/expTotal*360:0;return `${CATS[x.cat].color} ${from}deg ${acc}deg`;});
   $('donut').style.background=stops.length?`conic-gradient(${stops.join(',')})`:'rgba(255,255,255,.08)';
