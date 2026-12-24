@@ -1,5 +1,5 @@
 {
-  "background_color": "#1e2023",
+  "background_color": "#0a111f",
   "description": "Organize sua vida financeira com inteligência.",
   "display": "standalone",
   "icons": [
@@ -21,5 +21,5 @@
   "scope": ".",
   "short_name": "Bolso Rico",
   "start_url": "index.html",
-  "theme_color": "#1e2023"
+  "theme_color": "#0a111f"
 }
