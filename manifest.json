@@ -20,6 +20,7 @@
   "name": "Bolso Rico",
   "scope": ".",
   "short_name": "Bolso Rico",
-  "start_url": "index.html",
-  "theme_color": "#0a111f"
+  "start_url": ".",
+  "theme_color": "#0a111f",
+  "id": "."
 }
