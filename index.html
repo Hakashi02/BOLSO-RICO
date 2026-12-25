@@ -261,9 +261,11 @@
   .hidden{display:none!important}
   .teste-badge{display:inline-block;background:rgba(139,92,246,.16);color:#c4a8ff;border:1px solid #4c3485;font-size:12px;font-weight:750;padding:4px 10px;border-radius:99px;margin-bottom:14px}
 input:-webkit-autofill{-webkit-box-shadow:0 0 0 1000px #101a2c inset;-webkit-text-fill-color:#f4f7fb;caret-color:#f4f7fb}
+#offlineBar{position:fixed;top:0;left:0;right:0;z-index:999;background:#8b5cf6;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px 12px;display:none}
 </style>
 </head>
 <body>
+<div id="offlineBar">📴 Sem internet — mostrando teus últimos dados. As alterações salvam quando a internet voltar.</div>
 <div class="app">
   <header>
     <div class="logo">
@@ -1067,6 +1069,13 @@ requestAnimationFrame(placeNav);
 const sb=window.supabase.createClient(window.MONEYTRACK_CONFIG.SUPABASE_URL,window.MONEYTRACK_CONFIG.SUPABASE_ANON_KEY);
 window.bolsoSupabase=sb;
 let user=null,loaded=false,timer=null,extras={entradas:[],saidas:[],salarioExtra:{}};
+const CACHE_KEY='bolsoRicoCacheV1';
+function cacheLocal(pendente){if(!user)return;try{localStorage.setItem(CACHE_KEY,JSON.stringify({uid:user.id,dados:serialize(),pendente:!!pendente,quando:Date.now()}));}catch(e){}}
+function lerCache(uid){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return c&&c.uid===uid?c:null;}catch(e){return null;}}
+function barraOffline(){const b=$('offlineBar');if(b)b.style.display=navigator.onLine?'none':'block';}
+window.addEventListener('offline',barraOffline);
+window.addEventListener('online',()=>{barraOffline();const c=user&&lerCache(user.id);if(c&&c.pendente&&loaded){toast('Internet voltou ✔ Salvando alterações...');saveNow();}});
+barraOffline();
 const redirectTo=location.origin+location.pathname;
 const norm=v=>(v||'').replace(/[\s\u200B-\u200D\uFEFF]+/g,'').toLowerCase();
 const valid=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
@@ -1086,9 +1095,11 @@ function serialize(){return{versao:2,
  perfil:{nome:S.name,foto:S.photo||''},entradas:extras.entradas,saidas:extras.saidas,
  prefs:S.prefs||{},hidden:!!S.hidden};}
 async function saveNow(){if(!user||!loaded)return;
+ if(!navigator.onLine){cacheLocal(true);return;}
  const{error}=await sb.from('moneytrack_dados').upsert({user_id:user.id,dados:serialize(),updated_at:new Date().toISOString()});
- if(error){console.error(error);toast('Não foi possível salvar agora. Confira a internet.');}}
-window.__bolsoSave=()=>{if(!user||!loaded)return;clearTimeout(timer);timer=setTimeout(saveNow,400);};
+ if(error){console.error(error);cacheLocal(true);toast('Sem salvar na nuvem agora. Fica guardado no aparelho e salva quando der.');}
+ else cacheLocal(false);}
+window.__bolsoSave=()=>{if(!user||!loaded)return;cacheLocal(true);clearTimeout(timer);timer=setTimeout(saveNow,400);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer){clearTimeout(timer);saveNow();}});
 function apply(bruto,usuario){const b=(bruto&&typeof bruto==='object')?bruto:{};
  extras={entradas:Array.isArray(b.entradas)?b.entradas:[],saidas:Array.isArray(b.saidas)?b.saidas:[],salarioExtra:{}};
@@ -1115,9 +1126,14 @@ function apply(bruto,usuario){const b=(bruto&&typeof bruto==='object')?bruto:{};
      current:allPaid?qtd+1:ex+1,paidCurrent:allPaid?true:!!arr[ex]};})};
  render();}
 async function load(usuario){user=usuario;loaded=false;
+ const cache=lerCache(usuario.id);
+ if(cache&&cache.pendente){apply(cache.dados,usuario);loaded=true;$('auth').classList.add('hidden');go('inicio');if(navigator.onLine)saveNow();barraOffline();return;}
+ if(!navigator.onLine&&cache){apply(cache.dados,usuario);loaded=true;$('auth').classList.add('hidden');go('inicio');barraOffline();return;}
  const{data,error}=await sb.from('moneytrack_dados').select('dados').eq('user_id',usuario.id).maybeSingle();
- if(error){console.error(error);alert('Não foi possível carregar seus dados. Recarregue a página antes de cadastrar algo, para não perder informações.');return;}
- apply(data?data.dados:null,usuario);loaded=true;
+ if(error){console.error(error);
+   if(cache){apply(cache.dados,usuario);loaded=true;$('auth').classList.add('hidden');go('inicio');barraOffline();return;}
+   alert('Não foi possível carregar seus dados. Recarregue a página antes de cadastrar algo, para não perder informações.');return;}
+ apply(data?data.dados:null,usuario);loaded=true;cacheLocal(false);
  $('auth').classList.add('hidden');go('inicio');
  try{const{data:adm}=await sb.rpc('is_moneytrack_admin');if(adm===true)addAdmin();}catch(e){}}
 function addAdmin(){if($('adminBtn'))return;const sair=document.querySelector('.sair');
@@ -1163,7 +1179,7 @@ window.changePass=async()=>{const a=$('secNova').value,b=$('secNova2').value;
 window.resetTest=async()=>{const b=document.querySelector('.sair');
  if(b&&b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Toca de novo pra sair';
   setTimeout(()=>{b.dataset.armed='';b.innerHTML='⇥&nbsp;&nbsp;Sair';},3500);return;}
- await saveNow();await sb.auth.signOut();user=null;loaded=false;S=seed();render();showAuth('login');toast('Saiu da conta');};
+ await saveNow();try{localStorage.removeItem(CACHE_KEY);}catch(e){}await sb.auth.signOut();user=null;loaded=false;S=seed();render();showAuth('login');toast('Saiu da conta');};
 try{const em=localStorage.getItem('bolsoRicoEmailLembrado');
  if(em&&valid(em)){$('loginEmail').value=em;$('keepEmail').checked=true;}}catch(e){}
 sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
@@ -1175,5 +1191,6 @@ sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>{
  if(data.session)load(data.session.user);else showAuth('login');})();
 })();
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
